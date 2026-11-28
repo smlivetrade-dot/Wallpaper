@@ -22,29 +22,19 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-
-      - name: Install Pillow
-        run: python -m pip install --quiet pillow
 
       - name: Generate Gradle files, manifest and resources
         run: |
           python3 - <<'PYEOF'
           import os
 
-          ROOT = "NatureJourney"
-          JAVA = ROOT + "/app/src/main/java/com/naturejourney/wallpaper/"
           FILES = {}
 
-          FILES[ROOT + "/settings.gradle"] = r"""pluginManagement {
+          FILES["NatureJourney/settings.gradle"] = r"""pluginManagement {
               repositories {
                   google()
                   mavenCentral()
@@ -61,17 +51,17 @@ jobs:
           include ':app'
           """
 
-          FILES[ROOT + "/build.gradle"] = r"""plugins {
+          FILES["NatureJourney/build.gradle"] = r"""plugins {
               id 'com.android.application' version '8.5.2' apply false
           }
           """
 
-          FILES[ROOT + "/gradle.properties"] = r"""org.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8
+          FILES["NatureJourney/gradle.properties"] = r"""org.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8
           android.useAndroidX=false
           android.nonTransitiveRClass=true
           """
 
-          FILES[ROOT + "/app/build.gradle"] = r"""plugins {
+          FILES["NatureJourney/app/build.gradle"] = r"""plugins {
               id 'com.android.application'
           }
 
@@ -94,11 +84,14 @@ jobs:
           }
           """
 
-          FILES[ROOT + "/app/src/main/AndroidManifest.xml"] = r"""<?xml version="1.0" encoding="utf-8"?>
+          FILES["NatureJourney/app/src/main/AndroidManifest.xml"] = r"""<?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
               <uses-feature
                   android:name="android.software.live_wallpaper"
+                  android:required="true" />
+              <uses-feature
+                  android:glEsVersion="0x00030000"
                   android:required="true" />
 
               <application
@@ -138,147 +131,65 @@ jobs:
           </manifest>
           """
 
-          FILES[ROOT + "/app/src/main/res/xml/wallpaper.xml"] = r"""<?xml version="1.0" encoding="utf-8"?>
+          FILES["NatureJourney/app/src/main/res/xml/wallpaper.xml"] = r"""<?xml version="1.0" encoding="utf-8"?>
           <wallpaper xmlns:android="http://schemas.android.com/apk/res/android"
               android:description="@string/wallpaper_description"
               android:settingsActivity="com.naturejourney.wallpaper.SettingsActivity" />
           """
 
-          FILES[ROOT + "/app/src/main/res/values/strings.xml"] = r"""<?xml version="1.0" encoding="utf-8"?>
-          <resources>
-              <string name="app_name">Nature Journey</string>
-              <string name="settings_title">Nature Journey settings</string>
-              <string name="wallpaper_description">A first-person journey through forests, rivers, waterfalls and mountains.</string>
-          </resources>
-          """
-
-          FILES[ROOT + "/app/src/main/res/values/arrays.xml"] = r"""<?xml version="1.0" encoding="utf-8"?>
-          <resources>
-              <string-array name="speed_entries">
-                  <item>Slow</item>
-                  <item>Normal</item>
-                  <item>Fast</item>
-              </string-array>
-              <string-array name="speed_values">
-                  <item>0.5</item>
-                  <item>1.0</item>
-                  <item>1.6</item>
-              </string-array>
-
-              <string-array name="transition_entries">
-                  <item>3 seconds</item>
-                  <item>6 seconds</item>
-                  <item>10 seconds</item>
-              </string-array>
-              <string-array name="transition_values">
-                  <item>3</item>
-                  <item>6</item>
-                  <item>10</item>
-              </string-array>
-
-              <string-array name="interval_entries">
-                  <item>30 seconds</item>
-                  <item>1 minute</item>
-                  <item>2 minutes</item>
-                  <item>5 minutes</item>
-                  <item>10 minutes</item>
-              </string-array>
-              <string-array name="interval_values">
-                  <item>30</item>
-                  <item>60</item>
-                  <item>120</item>
-                  <item>300</item>
-                  <item>600</item>
-              </string-array>
-
-              <string-array name="quality_entries">
-                  <item>Low (saves battery)</item>
-                  <item>Medium</item>
-                  <item>High</item>
-              </string-array>
-              <string-array name="quality_values">
-                  <item>0</item>
-                  <item>1</item>
-                  <item>2</item>
-              </string-array>
-
-              <string-array name="fps_entries">
-                  <item>20 fps</item>
-                  <item>30 fps</item>
-                  <item>60 fps</item>
-              </string-array>
-              <string-array name="fps_values">
-                  <item>20</item>
-                  <item>30</item>
-                  <item>60</item>
-              </string-array>
-          </resources>
-          """
-
-          FILES[ROOT + "/app/src/main/res/xml/preferences.xml"] = r"""<?xml version="1.0" encoding="utf-8"?>
+          FILES["NatureJourney/app/src/main/res/xml/preferences.xml"] = r"""<?xml version="1.0" encoding="utf-8"?>
           <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
 
-              <PreferenceCategory android:title="Camera">
-                  <SwitchPreference
-                      android:key="camera_motion"
-                      android:title="Camera movement"
-                      android:summary="Walking and floating motion through each scene"
-                      android:defaultValue="true" />
+              <PreferenceCategory android:title="Flight">
                   <ListPreference
-                      android:key="walk_speed"
-                      android:title="Walking speed"
+                      android:key="speed"
+                      android:title="Flight speed"
                       android:summary="%s"
                       android:entries="@array/speed_entries"
                       android:entryValues="@array/speed_values"
                       android:defaultValue="1.0" />
                   <ListPreference
-                      android:key="float_speed"
-                      android:title="Floating camera speed"
+                      android:key="height"
+                      android:title="Flight height"
                       android:summary="%s"
-                      android:entries="@array/speed_entries"
-                      android:entryValues="@array/speed_values"
-                      android:defaultValue="1.0" />
+                      android:entries="@array/height_entries"
+                      android:entryValues="@array/height_values"
+                      android:defaultValue="0" />
+                  <SwitchPreference
+                      android:key="shake"
+                      android:title="Camera shake"
+                      android:summary="Subtle hand-held drone vibration"
+                      android:defaultValue="true" />
               </PreferenceCategory>
 
-              <PreferenceCategory android:title="Journey">
+              <PreferenceCategory android:title="World">
                   <ListPreference
-                      android:key="interval"
-                      android:title="Environment changing interval"
+                      android:key="env"
+                      android:title="Environment"
                       android:summary="%s"
-                      android:entries="@array/interval_entries"
-                      android:entryValues="@array/interval_values"
-                      android:defaultValue="60" />
+                      android:entries="@array/env_entries"
+                      android:entryValues="@array/env_values"
+                      android:defaultValue="0" />
                   <ListPreference
-                      android:key="transition"
-                      android:title="Scene transition duration"
+                      android:key="tod"
+                      android:title="Time of day"
                       android:summary="%s"
-                      android:entries="@array/transition_entries"
-                      android:entryValues="@array/transition_values"
-                      android:defaultValue="6" />
-              </PreferenceCategory>
-
-              <PreferenceCategory android:title="Effects">
-                  <SwitchPreference
-                      android:key="wildlife"
-                      android:title="Wildlife animation"
-                      android:summary="Birds and butterflies"
-                      android:defaultValue="true" />
-                  <SwitchPreference
-                      android:key="water"
-                      android:title="Water animation"
-                      android:summary="Ripples, glints and waterfall flow"
-                      android:defaultValue="true" />
-                  <SwitchPreference
-                      android:key="weather"
-                      android:title="Mist and weather effects"
-                      android:summary="Mist, light rays, wind, falling leaves and rain"
-                      android:defaultValue="true" />
+                      android:entries="@array/tod_entries"
+                      android:entryValues="@array/tod_values"
+                      android:defaultValue="0" />
+                  <ListPreference
+                      android:key="mist"
+                      android:title="Mist amount"
+                      android:summary="%s"
+                      android:entries="@array/mist_entries"
+                      android:entryValues="@array/mist_values"
+                      android:defaultValue="0.8" />
               </PreferenceCategory>
 
               <PreferenceCategory android:title="Performance">
                   <ListPreference
                       android:key="quality"
-                      android:title="Animation quality"
+                      android:title="Quality"
                       android:summary="%s"
                       android:entries="@array/quality_entries"
                       android:entryValues="@array/quality_values"
@@ -299,6 +210,39 @@ jobs:
           </PreferenceScreen>
           """
 
+          FILES["NatureJourney/app/src/main/res/values/strings.xml"] = r"""<?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">Nature Journey</string>
+              <string name="settings_title">Nature Journey settings</string>
+              <string name="wallpaper_description">An endless generated landscape: fly over rivers, lakes, jungle and mountains.</string>
+          </resources>
+          """
+
+          FILES["NatureJourney/app/src/main/res/values/arrays.xml"] = r"""<?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string-array name="speed_entries"><item>Slow</item><item>Normal</item><item>Fast</item></string-array>
+              <string-array name="speed_values"><item>0.6</item><item>1.0</item><item>1.7</item></string-array>
+
+              <string-array name="height_entries"><item>Low (skim the treetops)</item><item>Medium</item><item>High (mountain views)</item><item>Varied</item></string-array>
+              <string-array name="height_values"><item>0</item><item>1</item><item>2</item><item>3</item></string-array>
+
+              <string-array name="env_entries"><item>Mixed journey</item><item>Jungle and rivers</item><item>Mountains</item></string-array>
+              <string-array name="env_values"><item>0</item><item>1</item><item>2</item></string-array>
+
+              <string-array name="tod_entries"><item>Automatic cycle</item><item>Dawn</item><item>Day</item><item>Golden hour</item><item>Sunset</item></string-array>
+              <string-array name="tod_values"><item>0</item><item>1</item><item>2</item><item>3</item><item>4</item></string-array>
+
+              <string-array name="mist_entries"><item>Off</item><item>Light</item><item>Normal</item><item>Heavy</item></string-array>
+              <string-array name="mist_values"><item>0.0</item><item>0.4</item><item>0.8</item><item>1.4</item></string-array>
+
+              <string-array name="quality_entries"><item>Low (saves battery)</item><item>Medium</item><item>High</item></string-array>
+              <string-array name="quality_values"><item>0</item><item>1</item><item>2</item></string-array>
+
+              <string-array name="fps_entries"><item>20 fps</item><item>30 fps</item><item>60 fps</item></string-array>
+              <string-array name="fps_values"><item>20</item><item>30</item><item>60</item></string-array>
+          </resources>
+          """
+
           for path, text in FILES.items():
               os.makedirs(os.path.dirname(path), exist_ok=True)
               with open(path, "w", encoding="utf-8", newline="\n") as f:
@@ -311,11 +255,9 @@ jobs:
           python3 - <<'PYEOF'
           import os
 
-          ROOT = "NatureJourney"
-          JAVA = ROOT + "/app/src/main/java/com/naturejourney/wallpaper/"
           FILES = {}
 
-          FILES[JAVA + "Config.java"] = r"""package com.naturejourney.wallpaper;
+          FILES["NatureJourney/app/src/main/java/com/naturejourney/wallpaper/Config.java"] = r"""package com.naturejourney.wallpaper;
 
           import android.content.Context;
           import android.content.SharedPreferences;
@@ -323,31 +265,27 @@ jobs:
           import android.preference.PreferenceManager;
 
           final class Config {
-              boolean cameraMotion = true;
-              float walkSpeed = 1f;
-              float floatSpeed = 1f;
-              float transitionSec = 6f;
-              float intervalSec = 60f;
+              float speed = 1f;
+              int height = 0;
+              int env = 0;
+              int tod = 0;
+              float mist = 0.8f;
+              boolean shake = true;
               int quality = 1;
               int fps = 30;
-              boolean wildlife = true;
-              boolean water = true;
-              boolean weather = true;
               boolean batterySaver = false;
 
               static Config load(Context ctx) {
                   Config c = new Config();
                   SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(ctx);
-                  c.cameraMotion = p.getBoolean("camera_motion", true);
-                  c.walkSpeed = num(p, "walk_speed", 1f);
-                  c.floatSpeed = num(p, "float_speed", 1f);
-                  c.transitionSec = num(p, "transition", 6f);
-                  c.intervalSec = Math.max(10f, num(p, "interval", 60f));
-                  c.quality = Math.max(0, Math.min(2, (int) num(p, "quality", 1f)));
-                  c.fps = Math.max(10, Math.min(60, (int) num(p, "fps", 30f)));
-                  c.wildlife = p.getBoolean("wildlife", true);
-                  c.water = p.getBoolean("water", true);
-                  c.weather = p.getBoolean("weather", true);
+                  c.speed = num(p, "speed", 1f);
+                  c.height = clampInt((int) num(p, "height", 0f), 0, 3);
+                  c.env = clampInt((int) num(p, "env", 0f), 0, 2);
+                  c.tod = clampInt((int) num(p, "tod", 0f), 0, 4);
+                  c.mist = num(p, "mist", 0.8f);
+                  c.shake = p.getBoolean("shake", true);
+                  c.quality = clampInt((int) num(p, "quality", 1f), 0, 2);
+                  c.fps = clampInt((int) num(p, "fps", 30f), 10, 60);
                   c.batterySaver = p.getBoolean("battery_saver", false);
 
                   boolean systemSaver = false;
@@ -363,6 +301,10 @@ jobs:
                   return c;
               }
 
+              private static int clampInt(int v, int lo, int hi) {
+                  return Math.max(lo, Math.min(hi, v));
+              }
+
               private static float num(SharedPreferences p, String key, float def) {
                   try {
                       return Float.parseFloat(p.getString(key, String.valueOf(def)));
@@ -373,88 +315,196 @@ jobs:
           }
           """
 
-          FILES[JAVA + "Scene.java"] = r"""package com.naturejourney.wallpaper;
+          FILES["NatureJourney/app/src/main/java/com/naturejourney/wallpaper/Terrain.java"] = r"""package com.naturejourney.wallpaper;
 
-          final class Scene {
-              static final int WALK = 0;
-              static final int FLOAT = 1;
-              static final int HYBRID = 2;
+          /** CPU mirror of the GLSL height function (used to keep the camera above the ground). */
+          final class Terrain {
+              static float env = -1f;
 
-              final String title;
-              final String asset;
-              int mode = WALK;
-              float mist = 0.2f;
-              float rain = 0f;
-              int leaves = 0;
-              int birds = 0;
-              int butterflies = 0;
-              boolean waterfall = false;
-              float waterStart = -1f;
-              boolean rays = false;
-              int tint = 0xFFE0B0;
-
-              Scene(String title, String asset) {
-                  this.title = title;
-                  this.asset = asset;
+              static int ihash(int x, int y) {
+                  int h = x * 374761393 + y * 668265263;
+                  h = (h ^ (h >>> 13)) * 1274126177;
+                  return h ^ (h >>> 16);
               }
 
-              Scene mode(int v) { mode = v; return this; }
-              Scene mist(float v) { mist = v; return this; }
-              Scene rain(float v) { rain = v; return this; }
-              Scene leaves(int v) { leaves = v; return this; }
-              Scene birds(int v) { birds = v; return this; }
-              Scene butterflies(int v) { butterflies = v; return this; }
-              Scene waterfall() { waterfall = true; return this; }
-              Scene water(float start) { waterStart = start; return this; }
-              Scene rays() { rays = true; return this; }
-              Scene tint(int v) { tint = v; return this; }
+              static float hash21(float cx, float cy) {
+                  int ix = (int) (cx + 100000f);
+                  int iy = (int) (cy + 100000f);
+                  return (ihash(ix, iy) & 0xFFFFFF) * (1f / 16777216f);
+              }
 
-              static final Scene[] ALL = new Scene[] {
-                  new Scene("Tropical rainforest", "scene_01.jpg").mode(WALK).mist(0.25f).leaves(8).birds(2).butterflies(2).rays().tint(0xFFD9A0),
-                  new Scene("Hidden mountain waterfall", "scene_02.jpg").mode(FLOAT).mist(0.45f).waterfall().water(0.65f).butterflies(1).tint(0xBFE6FF),
-                  new Scene("Himalayan mountain trail", "scene_03.jpg").mode(WALK).mist(0.35f).birds(3).tint(0xFFE0B0),
-                  new Scene("Alpine lake", "scene_04.jpg").mode(FLOAT).mist(0.2f).water(0.6f).birds(2).tint(0xBFD8FF),
-                  new Scene("Dense misty forest", "scene_05.jpg").mode(WALK).mist(0.75f).rain(0.35f).leaves(5).tint(0xC8D8D0),
-                  new Scene("Rocky river valley", "scene_06.jpg").mode(HYBRID).mist(0.25f).rain(0.25f).water(0.6f).birds(1).tint(0xFFEBC8),
-                  new Scene("Rainforest cave", "scene_07.jpg").mode(WALK).mist(0.3f).rays().tint(0xFFD9A0),
-                  new Scene("Mountain sunrise", "scene_08.jpg").mode(FLOAT).mist(0.4f).birds(3).rays().tint(0xFFB070),
-                  new Scene("Natural swimming pool", "scene_09.jpg").mode(HYBRID).mist(0.1f).water(0.6f).butterflies(2).tint(0xBFFFEF),
-                  new Scene("Remote wilderness", "scene_10.jpg").mode(HYBRID).mist(0.3f).birds(2).leaves(4).tint(0xFFE8C0)
-              };
+              static float smooth(float e0, float e1, float x) {
+                  float t = (x - e0) / (e1 - e0);
+                  t = t < 0f ? 0f : (t > 1f ? 1f : t);
+                  return t * t * (3f - 2f * t);
+              }
+
+              static float mix(float a, float b, float t) {
+                  return a + (b - a) * t;
+              }
+
+              static float vnoise(float px, float py) {
+                  float ix = (float) Math.floor(px);
+                  float iy = (float) Math.floor(py);
+                  float fx = px - ix;
+                  float fy = py - iy;
+                  fx = fx * fx * (3f - 2f * fx);
+                  fy = fy * fy * (3f - 2f * fy);
+                  float a = hash21(ix, iy);
+                  float b = hash21(ix + 1f, iy);
+                  float c = hash21(ix, iy + 1f);
+                  float d = hash21(ix + 1f, iy + 1f);
+                  return mix(mix(a, b, fx), mix(c, d, fx), fy);
+              }
+
+              static float biome(float px, float py) {
+                  if (env >= 0f) {
+                      return env;
+                  }
+                  return smooth(0.38f, 0.62f, vnoise(px * 0.00016f + 5.1f, py * 0.00016f + 2.7f));
+              }
+
+              static float height(float px, float py) {
+                  float b = biome(px, py);
+                  float qx = px * 0.0012f;
+                  float qy = py * 0.0012f;
+                  float n = 0f;
+                  float a = 0.5f;
+                  for (int i = 0; i < 5; i++) {
+                      n += a * vnoise(qx, qy);
+                      qx = qx * 2.03f + 1.7f;
+                      qy = qy * 2.03f + 9.2f;
+                      a *= 0.5f;
+                  }
+                  float amp = mix(60f, 260f, b);
+                  float rg = 1f - Math.abs(2f * vnoise(px * 0.0021f + 9.3f, py * 0.0021f + 1.7f) - 1f);
+                  float h = 10f + n * amp * 0.9f + rg * rg * b * 90f;
+                  float lake = 1f - smooth(0.22f, 0.34f, vnoise(px * 0.0007f + 17.3f, py * 0.0007f + 4.1f));
+                  h = mix(h, -8f, lake);
+                  float wx = px + 120f * (vnoise(px * 0.0023f + 3.3f, py * 0.0023f + 1.1f) - 0.5f);
+                  float wy = py + 120f * (vnoise(px * 0.0023f + 8.8f, py * 0.0023f + 4.4f) - 0.5f);
+                  float rv = Math.abs(vnoise(wx * 0.0014f + 2.2f, wy * 0.0014f + 6.6f) - 0.5f);
+                  float river = 1f - smooth(0f, mix(0.026f, 0.012f, b), rv);
+                  h = mix(h, Math.min(h, -6f), river);
+                  return h;
+              }
           }
           """
 
-          FILES[JAVA + "SettingsActivity.java"] = r"""package com.naturejourney.wallpaper;
+          FILES["NatureJourney/app/src/main/java/com/naturejourney/wallpaper/Flight.java"] = r"""package com.naturejourney.wallpaper;
 
-          import android.os.Bundle;
-          import android.preference.PreferenceActivity;
+          import java.util.Random;
 
-          @SuppressWarnings("deprecation")
-          public class SettingsActivity extends PreferenceActivity {
-              @Override
-              protected void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  addPreferencesFromResource(R.xml.preferences);
+          /** Drone-style flight path: wanders, banks into turns, follows the terrain with look-ahead. */
+          final class Flight {
+              double x;
+              double z;
+              float y;
+              float yaw;
+              float yawRate;
+              float pitch;
+              float time;
+              private float vyS;
+              private boolean started = false;
+              private final float seed;
+
+              Flight(long seedValue) {
+                  Random r = new Random(seedValue);
+                  seed = r.nextFloat() * 100f;
+                  x = (r.nextFloat() - 0.5f) * 30000f;
+                  z = (r.nextFloat() - 0.5f) * 30000f;
+                  yaw = r.nextFloat() * 6.2831853f;
+              }
+
+              static float ground(double px, double pz) {
+                  return Math.max(Terrain.height((float) px, (float) pz), 0f);
+              }
+
+              static float clamp(float v, float lo, float hi) {
+                  return v < lo ? lo : (v > hi ? hi : v);
+              }
+
+              static float wrapPi(float a) {
+                  while (a > 3.1415927f) {
+                      a -= 6.2831853f;
+                  }
+                  while (a < -3.1415927f) {
+                      a += 6.2831853f;
+                  }
+                  return a;
+              }
+
+              float clearance(int mode) {
+                  float t = time;
+                  switch (mode) {
+                      case 0:
+                          return 28f + 5f * (float) Math.sin(t * 0.10f);
+                      case 1:
+                          return 55f + 20f * (float) Math.sin(t * 0.05f);
+                      case 2:
+                          return 140f + 50f * (float) Math.sin(t * 0.04f);
+                      default:
+                          return 28f + 122f * (0.5f + 0.5f * (float) Math.sin(t * 0.035f));
+                  }
+              }
+
+              void update(float dt, float speed, int mode) {
+                  if (dt < 0.001f) {
+                      dt = 0.001f;
+                  }
+                  time += dt;
+                  float spd = 20f * speed;
+                  float want = 0.11f * (float) Math.sin(time * 0.061f + seed)
+                          + 0.07f * (float) Math.sin(time * 0.173f + 1.3f + seed * 1.7f);
+                  double dist = Math.hypot(x, z);
+                  if (dist > 25000.0) {
+                      float toward = (float) Math.atan2(-x, -z);
+                      want += clamp(wrapPi(toward - yaw), -1f, 1f) * 0.15f;
+                  }
+                  yawRate += (want - yawRate) * (1f - (float) Math.exp(-dt * 1.5f));
+                  yaw += yawRate * dt;
+                  x += Math.sin(yaw) * spd * dt;
+                  z += Math.cos(yaw) * spd * dt;
+
+                  float here = ground(x, z);
+                  float ahead = here;
+                  for (int k = 1; k <= 3; k++) {
+                      double d = spd * 1.3 * k;
+                      ahead = Math.max(ahead, ground(x + Math.sin(yaw) * d, z + Math.cos(yaw) * d));
+                  }
+                  float target = ahead + clearance(mode);
+                  if (!started) {
+                      y = target;
+                      started = true;
+                  }
+                  float rate = target > y ? 2.5f : 1.8f;
+                  float ny = y + (target - y) * (1f - (float) Math.exp(-rate * dt));
+                  ny = y + clamp(ny - y, -14f * dt, 14f * dt);
+                  ny = Math.max(ny, here + 22f);
+                  float vy = (ny - y) / dt;
+                  vyS += (vy - vyS) * (1f - (float) Math.exp(-3f * dt));
+                  y = ny;
+                  float pt = clamp((float) Math.atan2(vyS, spd) * 0.9f - 0.04f, -0.4f, 0.4f);
+                  pitch += (pt - pitch) * (1f - (float) Math.exp(-3f * dt));
+              }
+
+              float bank() {
+                  return clamp(yawRate * 2.2f, -0.5f, 0.5f);
               }
           }
           """
 
-          FILES[JAVA + "MainActivity.java"] = r"""package com.naturejourney.wallpaper;
+          FILES["NatureJourney/app/src/main/java/com/naturejourney/wallpaper/MainActivity.java"] = r"""package com.naturejourney.wallpaper;
 
           import android.app.Activity;
           import android.app.WallpaperManager;
           import android.content.ComponentName;
           import android.content.Intent;
           import android.os.Bundle;
-          import android.view.ViewGroup;
           import android.widget.Button;
           import android.widget.LinearLayout;
-          import android.widget.ScrollView;
           import android.widget.TextView;
           import android.widget.Toast;
-
-          import java.io.ByteArrayOutputStream;
-          import java.io.InputStream;
 
           public class MainActivity extends Activity {
 
@@ -464,12 +514,9 @@ jobs:
                   float d = getResources().getDisplayMetrics().density;
                   int pad = (int) (20 * d);
 
-                  ScrollView scroll = new ScrollView(this);
                   LinearLayout root = new LinearLayout(this);
                   root.setOrientation(LinearLayout.VERTICAL);
                   root.setPadding(pad, pad * 2, pad, pad);
-                  scroll.addView(root, new ViewGroup.LayoutParams(
-                          ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
                   TextView title = new TextView(this);
                   title.setText("Nature Journey");
@@ -477,8 +524,9 @@ jobs:
                   root.addView(title);
 
                   TextView desc = new TextView(this);
-                  desc.setText("A first-person journey through forests, rivers, waterfalls and mountain valleys. "
-                          + "Works fully offline.");
+                  desc.setText("An endless, original landscape generated live on your phone. "
+                          + "Fly a drone-style camera over rivers, lakes, jungle and mountains. "
+                          + "No internet, photos or videos needed.");
                   desc.setPadding(0, pad / 2, 0, pad);
                   root.addView(desc);
 
@@ -492,13 +540,7 @@ jobs:
                   settings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
                   root.addView(settings);
 
-                  TextView credits = new TextView(this);
-                  credits.setText("Photo credits\n\n" + readCredits());
-                  credits.setTextSize(12);
-                  credits.setPadding(0, pad, 0, 0);
-                  root.addView(credits);
-
-                  setContentView(scroll);
+                  setContentView(root);
               }
 
               private void applyWallpaper() {
@@ -516,30 +558,32 @@ jobs:
                       }
                   }
               }
+          }
+          """
 
-              private String readCredits() {
-                  try (InputStream in = getAssets().open("credits.txt")) {
-                      ByteArrayOutputStream out = new ByteArrayOutputStream();
-                      byte[] buf = new byte[4096];
-                      int n;
-                      while ((n = in.read(buf)) > 0) {
-                          out.write(buf, 0, n);
-                      }
-                      return out.toString("UTF-8");
-                  } catch (Exception e) {
-                      return "";
-                  }
+          FILES["NatureJourney/app/src/main/java/com/naturejourney/wallpaper/SettingsActivity.java"] = r"""package com.naturejourney.wallpaper;
+
+          import android.os.Bundle;
+          import android.preference.PreferenceActivity;
+
+          @SuppressWarnings("deprecation")
+          public class SettingsActivity extends PreferenceActivity {
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  addPreferencesFromResource(R.xml.preferences);
               }
           }
           """
 
-          FILES[JAVA + "NatureWallpaperService.java"] = r"""package com.naturejourney.wallpaper;
+          FILES["NatureJourney/app/src/main/java/com/naturejourney/wallpaper/NatureWallpaperService.java"] = r"""package com.naturejourney.wallpaper;
 
+          import android.content.Context;
           import android.content.SharedPreferences;
-          import android.graphics.Canvas;
-          import android.os.Build;
+          import android.opengl.GLSurfaceView;
           import android.preference.PreferenceManager;
           import android.service.wallpaper.WallpaperService;
+          import android.util.DisplayMetrics;
           import android.view.Choreographer;
           import android.view.SurfaceHolder;
 
@@ -547,44 +591,60 @@ jobs:
 
               @Override
               public Engine onCreateEngine() {
-                  return new NatureEngine();
+                  return new GLEngine();
               }
 
-              private final class NatureEngine extends Engine
+              private final class GLEngine extends Engine
                       implements SharedPreferences.OnSharedPreferenceChangeListener, Choreographer.FrameCallback {
 
+                  private final class GLView extends GLSurfaceView {
+                      GLView(Context context) {
+                          super(context);
+                      }
+
+                      @Override
+                      public SurfaceHolder getHolder() {
+                          return GLEngine.this.getSurfaceHolder();
+                      }
+
+                      void destroyView() {
+                          super.onDetachedFromWindow();
+                      }
+                  }
+
+                  private GLView glView;
+                  private WorldRenderer renderer;
                   private SharedPreferences prefs;
-                  private SceneRenderer renderer;
                   private Config cfg;
                   private boolean visible = false;
-                  private boolean surfaceOk = false;
                   private boolean scheduled = false;
-                  private long lastDrawNs = 0L;
+                  private long lastNs = 0L;
 
                   @Override
                   public void onCreate(SurfaceHolder surfaceHolder) {
                       super.onCreate(surfaceHolder);
                       setTouchEventsEnabled(false);
-                      prefs = PreferenceManager.getDefaultSharedPreferences(NatureWallpaperService.this);
+                      Context ctx = NatureWallpaperService.this;
+                      prefs = PreferenceManager.getDefaultSharedPreferences(ctx);
                       prefs.registerOnSharedPreferenceChangeListener(this);
-                      cfg = Config.load(NatureWallpaperService.this);
-                      renderer = new SceneRenderer(NatureWallpaperService.this);
+                      cfg = Config.load(ctx);
+                      renderer = new WorldRenderer(ctx);
                       renderer.setConfig(cfg);
+                      glView = new GLView(ctx);
+                      glView.setEGLContextClientVersion(3);
+                      glView.setEGLConfigChooser(8, 8, 8, 0, 16, 0);
+                      glView.setPreserveEGLContextOnPause(true);
+                      glView.setRenderer(renderer);
+                      glView.setRenderMode(GLSurfaceView.RENDERMODE_WHEN_DIRTY);
+                      applySize();
                   }
 
-                  @Override
-                  public void onSurfaceChanged(SurfaceHolder holder, int format, int width, int height) {
-                      super.onSurfaceChanged(holder, format, width, height);
-                      surfaceOk = true;
-                      renderer.onSize(width, height);
-                      start();
-                  }
-
-                  @Override
-                  public void onSurfaceDestroyed(SurfaceHolder holder) {
-                      surfaceOk = false;
-                      stop();
-                      super.onSurfaceDestroyed(holder);
+                  private void applySize() {
+                      float s = cfg.quality == 0 ? 0.5f : (cfg.quality == 1 ? 0.7f : 1f);
+                      DisplayMetrics dm = NatureWallpaperService.this.getResources().getDisplayMetrics();
+                      int w = Math.max(2, (int) (dm.widthPixels * s));
+                      int h = Math.max(2, (int) (dm.heightPixels * s));
+                      getSurfaceHolder().setFixedSize(w, h);
                   }
 
                   @Override
@@ -593,9 +653,12 @@ jobs:
                       if (isVisible) {
                           cfg = Config.load(NatureWallpaperService.this);
                           renderer.setConfig(cfg);
+                          applySize();
+                          glView.onResume();
                           start();
                       } else {
                           stop();
+                          glView.onPause();
                       }
                   }
 
@@ -605,7 +668,9 @@ jobs:
                       if (prefs != null) {
                           prefs.unregisterOnSharedPreferenceChangeListener(this);
                       }
-                      renderer.release();
+                      if (glView != null) {
+                          glView.destroyView();
+                      }
                       super.onDestroy();
                   }
 
@@ -613,13 +678,14 @@ jobs:
                   public void onSharedPreferenceChanged(SharedPreferences sp, String key) {
                       cfg = Config.load(NatureWallpaperService.this);
                       renderer.setConfig(cfg);
+                      applySize();
                   }
 
                   private void start() {
-                      if (!visible || !surfaceOk || scheduled) {
+                      if (!visible || scheduled) {
                           return;
                       }
-                      lastDrawNs = 0L;
+                      lastNs = 0L;
                       scheduled = true;
                       Choreographer.getInstance().postFrameCallback(this);
                   }
@@ -632,39 +698,16 @@ jobs:
                   @Override
                   public void doFrame(long frameTimeNanos) {
                       scheduled = false;
-                      if (!visible || !surfaceOk) {
+                      if (!visible) {
                           return;
                       }
                       long interval = 1000000000L / Math.max(10, cfg.fps);
-                      if (lastDrawNs == 0L || frameTimeNanos - lastDrawNs >= interval - 3000000L) {
-                          float dt = lastDrawNs == 0L ? 0.033f : (frameTimeNanos - lastDrawNs) / 1.0e9f;
-                          if (dt > 0.1f) {
-                              dt = 0.1f;
-                          }
-                          drawFrame(dt);
-                          lastDrawNs = frameTimeNanos;
+                      if (lastNs == 0L || frameTimeNanos - lastNs >= interval - 3000000L) {
+                          glView.requestRender();
+                          lastNs = frameTimeNanos;
                       }
                       scheduled = true;
                       Choreographer.getInstance().postFrameCallback(this);
-                  }
-
-                  private void drawFrame(float dt) {
-                      SurfaceHolder holder = getSurfaceHolder();
-                      Canvas canvas = null;
-                      try {
-                          canvas = Build.VERSION.SDK_INT >= 26 ? holder.lockHardwareCanvas() : holder.lockCanvas();
-                          if (canvas != null) {
-                              renderer.draw(canvas, dt);
-                          }
-                      } catch (Throwable ignored) {
-                      } finally {
-                          if (canvas != null) {
-                              try {
-                                  holder.unlockCanvasAndPost(canvas);
-                              } catch (Throwable ignored) {
-                              }
-                          }
-                      }
                   }
               }
           }
@@ -677,1085 +720,838 @@ jobs:
               print("wrote", path, len(text), "bytes")
           PYEOF
 
-      - name: Generate renderer source part 1
+      - name: Generate world renderer
         run: |
           python3 - <<'PYEOF'
           import os
 
-          PATH = "NatureJourney/app/src/main/java/com/naturejourney/wallpaper/SceneRenderer.java"
+          FILES = {}
 
-          SRC = r"""package com.naturejourney.wallpaper;
+          FILES["NatureJourney/app/src/main/java/com/naturejourney/wallpaper/WorldRenderer.java"] = r"""package com.naturejourney.wallpaper;
 
           import android.content.Context;
-          import android.graphics.Bitmap;
-          import android.graphics.BitmapFactory;
-          import android.graphics.Canvas;
-          import android.graphics.LinearGradient;
-          import android.graphics.Paint;
-          import android.graphics.Path;
-          import android.graphics.PorterDuff;
-          import android.graphics.PorterDuffXfermode;
-          import android.graphics.RadialGradient;
-          import android.graphics.RectF;
-          import android.graphics.Shader;
+          import android.opengl.GLES30;
+          import android.opengl.GLSurfaceView;
+          import android.opengl.Matrix;
+          import android.util.Log;
 
+          import java.io.ByteArrayOutputStream;
           import java.io.InputStream;
+          import java.nio.ByteBuffer;
+          import java.nio.ByteOrder;
+          import java.nio.FloatBuffer;
+          import java.nio.ShortBuffer;
+          import java.util.HashMap;
           import java.util.Random;
 
-          /**
-           * Draws the photo scenes with a first-person camera (walking, floating or a hybrid of both),
-           * a mesh warp for wind / water movement and layered effects (mist, rays, leaves, rain, wildlife).
-           */
-          final class SceneRenderer {
+          import javax.microedition.khronos.egl.EGLConfig;
+          import javax.microedition.khronos.opengles.GL10;
 
-              private static final class Layer {
-                  Bitmap bmp;
-                  Scene scene;
-                  float t;
-                  float zoomAcc;
-                  float step;
+          /**
+           * Renders an endless procedural landscape (terrain, rivers, lakes, forests, sky) from a drone-style camera.
+           * Everything is generated on the GPU from noise functions, so there are no image or video assets.
+           */
+          final class WorldRenderer implements GLSurfaceView.Renderer {
+
+              private static final String TAG = "NatureJourney";
+
+              private static final class Prog {
+                  int id;
+                  final HashMap<String, Integer> cache = new HashMap<String, Integer>();
+
+                  int u(String name) {
+                      Integer v = cache.get(name);
+                      if (v == null) {
+                          v = GLES30.glGetUniformLocation(id, name);
+                          cache.put(name, v);
+                      }
+                      return v;
+                  }
               }
 
-              private static final int LEAF_MAX = 24;
-              private static final int RAIN_MAX = 240;
-              private static final int RIP_MAX = 8;
-              private static final int BIRD_MAX = 5;
-              private static final int FLY_MAX = 3;
-              private static final int GLINT_MAX = 36;
-              private static final int FALL_MAX = 28;
-              private static final float TWO_PI = 6.2831853f;
+              // Keyframes: dawn, day, golden hour, sunset
+              private static final float[] K_ELEV = {7f, 52f, 18f, 3f};
+              private static final float[][] K_SUN = {
+                  {1.00f, 0.62f, 0.38f}, {1.10f, 1.04f, 0.94f}, {1.05f, 0.82f, 0.52f}, {1.00f, 0.42f, 0.22f}};
+              private static final float[][] K_TOP = {
+                  {0.30f, 0.40f, 0.62f}, {0.18f, 0.42f, 0.80f}, {0.24f, 0.42f, 0.74f}, {0.18f, 0.22f, 0.44f}};
+              private static final float[][] K_HOR = {
+                  {0.98f, 0.68f, 0.52f}, {0.66f, 0.80f, 0.92f}, {0.95f, 0.78f, 0.60f}, {0.95f, 0.46f, 0.30f}};
+              private static final float[][] K_FOG = {
+                  {0.86f, 0.66f, 0.58f}, {0.66f, 0.78f, 0.88f}, {0.86f, 0.74f, 0.62f}, {0.70f, 0.45f, 0.40f}};
+              private static final float[][] K_AMB = {
+                  {0.22f, 0.24f, 0.32f}, {0.30f, 0.36f, 0.44f}, {0.26f, 0.28f, 0.36f}, {0.18f, 0.17f, 0.28f}};
 
-              private static final int[] LEAF_COLORS = {0xFF5A7D2B, 0xFF7C9A32, 0xFFB8A23A, 0xFF8A5A2B, 0xFF3F6B2A};
-              private static final int[] FLY_COLORS = {0xFFE8A33C, 0xFFF2F2E6, 0xFFD9822B};
+              private static final int[] TREE_GRID = {48, 64, 84};
+              private static final float TREE_CELL = 3.6f;
+              private static final float FAR = 4500f;
+              private static final float NEAR_R = 2f;
 
               private final Context ctx;
-              private final Random rnd = new Random();
-              private Config cfg = new Config();
-              private int W = 1;
-              private int H = 1;
-              private float dp = 2.75f;
+              private volatile Config cfg = new Config();
+              private final Flight flight;
+              private final float sunAz;
 
-              private Layer cur = new Layer();
-              private Layer nxt = null;
-              private int curIdx = -1;
-              private int nxtIdx = -1;
-              private int state = 0;
-              private int failCount = 0;
-              private boolean started = false;
-              private float transT = 0f;
-              private boolean fxSwitched = false;
-              private Scene fx = null;
-              private float fxT = 0f;
-              private float dtf = 0.033f;
+              private Prog skyP;
+              private Prog terrP;
+              private Prog treeP;
+              private Prog waterP;
+              private int gridVao;
+              private int gridIdxCount;
+              private int treeVao;
+              private int treeIdxCount;
+              private boolean ok = false;
 
-              private volatile Bitmap loaded;
-              private volatile boolean loadDone;
+              private int vw = 1;
+              private int vh = 1;
+              private long lastNs = 0L;
+              private double time = 0.0;
+              private float todPhase = 0f;
 
-              private int mw = 8;
-              private int mh = 40;
-              private final float[] verts = new float[(8 + 1) * (40 + 1) * 2];
+              private final float[] sunDir = new float[3];
+              private final float[] sunCol = new float[3];
+              private final float[] skyTop = new float[3];
+              private final float[] skyHor = new float[3];
+              private final float[] fogCol = new float[3];
+              private final float[] ambCol = new float[3];
 
-              private final Paint photo = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-              private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-              private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
-              private final Paint rayPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-              private final Paint vignette = new Paint();
-              private final Paint mistPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
-              private final Path path = new Path();
-              private final RectF rect = new RectF();
-              private Bitmap mistTex;
+              private final float[] proj = new float[16];
+              private final float[] view = new float[16];
+              private final float[] vp = new float[16];
+              private float camY;
+              private float tanX = 0.5f;
+              private float tanY = 0.9f;
+              private final float[] fwd = new float[3];
+              private final float[] rgt = new float[3];
+              private final float[] upv = new float[3];
 
-              private int nLeaf, nRain, nBird, nFly, nGlint, nFall;
-              private final float[] lx = new float[LEAF_MAX], ly = new float[LEAF_MAX], lvy = new float[LEAF_MAX];
-              private final float[] lph = new float[LEAF_MAX], lsz = new float[LEAF_MAX];
-              private final float[] lrot = new float[LEAF_MAX], lspin = new float[LEAF_MAX];
-              private final int[] lcol = new int[LEAF_MAX];
-              private final float[] rx = new float[RAIN_MAX], ry = new float[RAIN_MAX];
-              private final float[] rsp = new float[RAIN_MAX], rl = new float[RAIN_MAX];
-              private final float[] rainPts = new float[RAIN_MAX * 4];
-              private final float[] rpx = new float[RIP_MAX], rpy = new float[RIP_MAX], rpa = new float[RIP_MAX];
-              private final float[] bx = new float[BIRD_MAX], by = new float[BIRD_MAX], bv = new float[BIRD_MAX];
-              private final float[] bph = new float[BIRD_MAX], bsz = new float[BIRD_MAX], bwait = new float[BIRD_MAX];
-              private final int[] bdir = new int[BIRD_MAX];
-              private final float[] fbx = new float[FLY_MAX], fby = new float[FLY_MAX], fph = new float[FLY_MAX];
-              private final float[] gx = new float[GLINT_MAX], gy = new float[GLINT_MAX];
-              private final float[] gph = new float[GLINT_MAX], gsp = new float[GLINT_MAX], gl = new float[GLINT_MAX];
-              private final float[] wx = new float[FALL_MAX], wy = new float[FALL_MAX];
-              private final float[] wl = new float[FALL_MAX], wsp = new float[FALL_MAX];
-              private final float[] fallPts = new float[FALL_MAX * 4];
-
-              SceneRenderer(Context c) {
+              WorldRenderer(Context c) {
                   ctx = c.getApplicationContext();
-                  dp = ctx.getResources().getDisplayMetrics().density;
-                  photo.setFilterBitmap(true);
-                  line.setStyle(Paint.Style.STROKE);
-                  line.setStrokeCap(Paint.Cap.ROUND);
-                  fill.setStyle(Paint.Style.FILL);
-                  makeMistTexture();
+                  Random r = new Random(System.nanoTime());
+                  flight = new Flight(r.nextLong());
+                  sunAz = r.nextFloat() * 6.2831853f;
               }
 
               void setConfig(Config c) {
                   cfg = c;
-                  mw = c.quality == 0 ? 4 : 8;
-                  mh = c.quality == 0 ? 12 : 40;
-                  initFx();
               }
 
-              void onSize(int w, int h) {
-                  W = Math.max(1, w);
-                  H = Math.max(1, h);
-                  vignette.setShader(new RadialGradient(W * 0.5f, H * 0.5f, (float) Math.hypot(W, H) * 0.62f,
-                          new int[] {0x00000000, 0x00000000, 0x70000000},
-                          new float[] {0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
-                  rayPaint.setShader(new LinearGradient(0f, 0f, 0f, H * 0.78f, 0x46FFF2C8, 0x00FFF2C8,
-                          Shader.TileMode.CLAMP));
-                  initFx();
-              }
+              // ------------------------------------------------------------ GL setup
 
-              void release() {
-                  cur.bmp = null;
-                  nxt = null;
-                  loaded = null;
-              }
-
-              // ------------------------------------------------------------------ frame
-
-              void draw(Canvas c, float dt) {
-                  if (!started) {
-                      startFirst();
-                  }
-                  dtf = dt;
-                  update(dt);
-                  c.drawColor(0xFF000000);
-                  float p = 0f;
-                  if (state == 2) {
-                      p = ease(transT / transDur());
-                  }
-                  drawLayer(c, cur, 255, 1f + 0.14f * p);
-                  if (state == 2 && nxt != null) {
-                      drawLayer(c, nxt, (int) (255f * p), 0.95f + 0.05f * p);
-                  }
-                  drawEffects(c, p);
-              }
-
-              private float transDur() {
-                  return Math.min(Math.max(1.5f, cfg.transitionSec), cfg.intervalSec * 0.5f);
-              }
-
-              private void startFirst() {
-                  started = true;
-                  int n = Scene.ALL.length;
-                  int idx = rnd.nextInt(n);
-                  Bitmap b = null;
-                  for (int a = 0; a < n && b == null; a++) {
-                      b = decode(idx, cfg.quality == 0);
-                      if (b == null) {
-                          idx = (idx + 1) % n;
-                      }
-                  }
-                  curIdx = idx;
-                  cur.bmp = b;
-                  cur.scene = Scene.ALL[idx];
-                  fx = cur.scene;
-                  initFx();
-              }
-
-              private void update(float dt) {
-                  fxT += dt;
-                  if (cur.bmp != null) {
-                      updateLayer(cur, dt);
-                  }
-                  if (state == 2 && nxt != null) {
-                      updateLayer(nxt, dt);
-                  }
-                  if (state == 0) {
-                      if (cur.bmp != null && cur.t >= cfg.intervalSec) {
-                          requestNext();
-                          state = 1;
-                      }
-                  } else if (state == 1) {
-                      if (loadDone) {
-                          Bitmap b = loaded;
-                          loaded = null;
-                          loadDone = false;
-                          if (b == null) {
-                              failCount++;
-                              if (failCount < Scene.ALL.length) {
-                                  requestNext();
-                              } else {
-                                  failCount = 0;
-                                  cur.t = 0f;
-                                  state = 0;
-                              }
-                          } else {
-                              failCount = 0;
-                              nxt = new Layer();
-                              nxt.bmp = b;
-                              nxt.scene = Scene.ALL[nxtIdx];
-                              nxt.t = 0f;
-                              transT = 0f;
-                              fxSwitched = false;
-                              state = 2;
-                          }
-                      }
-                  } else if (state == 2 && nxt != null) {
-                      transT += dt;
-                      if (!fxSwitched && transT >= 0.5f * transDur()) {
-                          fx = nxt.scene;
-                          initFx();
-                          fxSwitched = true;
-                      }
-                      if (transT >= transDur()) {
-                          cur = nxt;
-                          curIdx = nxtIdx;
-                          nxt = null;
-                          state = 0;
-                      }
-                  }
-              }
-
-              private void updateLayer(Layer L, float dt) {
-                  L.t += dt;
-                  float fw = floatWeight(L);
-                  float rate = 0.0022f * cfg.walkSpeed * (1f - fw) + 0.0011f * cfg.floatSpeed * fw;
-                  L.zoomAcc += rate * dt;
-                  L.step += TWO_PI * cfg.walkSpeed * dt;
-                  if (L.step > TWO_PI * 1000f) {
-                      L.step -= TWO_PI * 1000f;
-                  }
-              }
-
-              private float floatWeight(Layer L) {
-                  if (L.scene == null) {
-                      return 0f;
-                  }
-                  if (L.scene.mode == Scene.WALK) {
-                      return 0f;
-                  }
-                  if (L.scene.mode == Scene.FLOAT) {
-                      return 1f;
-                  }
-                  return 0.5f + 0.5f * sinf(L.t * 0.05f);
-              }
-
-              // --------------------------------------------------------------- loading
-
-              private void requestNext() {
-                  int n = Scene.ALL.length;
-                  nxtIdx = (curIdx + 1 + failCount) % n;
-                  if (nxtIdx == curIdx) {
-                      nxtIdx = (nxtIdx + 1) % n;
-                  }
-                  final int idx = nxtIdx;
-                  final boolean low = cfg.quality == 0;
-                  loaded = null;
-                  loadDone = false;
-                  Thread t = new Thread(new Runnable() {
-                      @Override
-                      public void run() {
-                          Bitmap b = decode(idx, low);
-                          loaded = b;
-                          loadDone = true;
-                      }
-                  }, "nature-loader");
-                  t.setPriority(Thread.MIN_PRIORITY);
-                  t.start();
-              }
-
-              private Bitmap decode(int idx, boolean low) {
-                  InputStream in = null;
+              @Override
+              public void onSurfaceCreated(GL10 gl, EGLConfig config) {
+                  ok = false;
                   try {
-                      BitmapFactory.Options o = new BitmapFactory.Options();
-                      o.inPreferredConfig = low ? Bitmap.Config.RGB_565 : Bitmap.Config.ARGB_8888;
-                      in = ctx.getAssets().open("scenes/" + Scene.ALL[idx].asset);
-                      return BitmapFactory.decodeStream(in, null, o);
-                  } catch (Throwable e) {
-                      return null;
+                      String common = readAsset("shaders/common.glsl");
+                      String skylib = readAsset("shaders/skylib.glsl");
+                      skyP = link("sky_vs.glsl", "sky_fs.glsl", common, skylib);
+                      terrP = link("terrain_vs.glsl", "terrain_fs.glsl", common, "");
+                      treeP = link("tree_vs.glsl", "tree_fs.glsl", common, "");
+                      waterP = link("water_vs.glsl", "water_fs.glsl", common, skylib);
+                      buildMeshes();
+                      ok = skyP != null && terrP != null && treeP != null && waterP != null;
+                  } catch (Throwable t) {
+                      Log.e(TAG, "GL setup failed", t);
+                      ok = false;
+                  }
+                  lastNs = 0L;
+              }
+
+              @Override
+              public void onSurfaceChanged(GL10 gl, int width, int height) {
+                  vw = Math.max(1, width);
+                  vh = Math.max(1, height);
+                  GLES30.glViewport(0, 0, vw, vh);
+              }
+
+              private String readAsset(String name) throws Exception {
+                  InputStream in = ctx.getAssets().open(name);
+                  try {
+                      ByteArrayOutputStream out = new ByteArrayOutputStream();
+                      byte[] buf = new byte[4096];
+                      int n;
+                      while ((n = in.read(buf)) > 0) {
+                          out.write(buf, 0, n);
+                      }
+                      return out.toString("UTF-8");
                   } finally {
-                      try {
-                          if (in != null) {
-                              in.close();
-                          }
-                      } catch (Exception ignored) {
-                      }
+                      in.close();
                   }
               }
 
-              // ---------------------------------------------------------------- camera
-
-              private void drawLayer(Canvas c, Layer L, int alpha, float zoomMul) {
-                  Bitmap b = L.bmp;
-                  if (b == null || alpha <= 0) {
-                      return;
+              private int compile(int type, String src, String label) {
+                  int s = GLES30.glCreateShader(type);
+                  GLES30.glShaderSource(s, src);
+                  GLES30.glCompileShader(s);
+                  int[] status = new int[1];
+                  GLES30.glGetShaderiv(s, GLES30.GL_COMPILE_STATUS, status, 0);
+                  if (status[0] == 0) {
+                      Log.e(TAG, "Shader compile failed (" + label + "): " + GLES30.glGetShaderInfoLog(s));
+                      GLES30.glDeleteShader(s);
+                      return 0;
                   }
-                  int bw = b.getWidth();
-                  int bh = b.getHeight();
-                  float cover = Math.max((float) W / bw, (float) H / bh) * 1.14f;
-                  float z = 1f;
-                  if (cfg.cameraMotion) {
-                      z = 1f + 0.35f * (1f - (float) Math.exp(-L.zoomAcc / 0.35f));
-                  }
-                  float s = cover * z * zoomMul;
-                  float sx = Math.max(0f, (bw * s - W) * 0.5f);
-                  float sy = Math.max(0f, (bh * s - H) * 0.5f);
-                  float fw = floatWeight(L);
-                  float offX = 0f;
-                  float offY = 0f;
-                  float roll = 0f;
-                  if (cfg.cameraMotion) {
-                      float ws = cfg.walkSpeed;
-                      float fs = cfg.floatSpeed;
-                      float walkX = sinf(L.t * 0.045f * ws) * 0.30f * sx + sinf(L.step) * 0.0035f * W;
-                      float walkY = sinf(L.step * 2f) * 0.003f * H;
-                      float walkR = sinf(L.step) * 0.18f;
-                      float floatX = sinf(L.t * 0.08f * fs) * 0.55f * sx;
-                      float floatY = sinf(L.t * 0.11f * fs + 1.3f) * 0.45f * sy;
-                      float floatR = sinf(L.t * 0.07f * fs + 0.6f) * 1.1f;
-                      offX = walkX * (1f - fw) + floatX * fw;
-                      offY = walkY * (1f - fw) + floatY * fw;
-                      roll = walkR * (1f - fw) + floatR * fw;
-                      float margin = Math.abs(roll) * 0.01745f * 0.5f * Math.max(W, H) + 2f;
-                      float limX = Math.max(0f, sx - margin);
-                      float limY = Math.max(0f, sy - margin);
-                      offX = clamp(offX, -limX, limX);
-                      offY = clamp(offY, -limY, limY);
-                  }
-                  buildMesh(L, bw, bh, z);
-                  photo.setAlpha(alpha);
-                  c.save();
-                  c.translate(W * 0.5f + offX, H * 0.5f + offY);
-                  c.rotate(roll);
-                  c.scale(s, s);
-                  c.translate(-bw * 0.5f, -bh * 0.5f);
-                  c.drawBitmapMesh(b, mw, mh, verts, 0, null, 0, photo);
-                  c.restore();
+                  return s;
               }
 
-              private void buildMesh(Layer L, int bw, int bh, float z) {
-                  float extra = 0.5f * (z - 1f);
-                  float cx = bw * 0.5f;
-                  float cy = bh * 0.5f;
-                  boolean wind = cfg.weather && cfg.quality > 0;
-                  float ws = L.scene != null ? L.scene.waterStart : -1f;
-                  boolean ripple = cfg.water && cfg.quality > 0 && ws >= 0f;
-                  float gust = 0.55f + 0.45f * sinf(fxT * 0.31f);
-                  float amp = 2.4f;
+              private Prog link(String vsName, String fsName, String common, String fsExtra) throws Exception {
+                  String head = "#version 300 es\nprecision highp float;\nprecision highp int;\n";
+                  int vs = compile(GLES30.GL_VERTEX_SHADER, head + common + readAsset("shaders/" + vsName), vsName);
+                  int fs = compile(GLES30.GL_FRAGMENT_SHADER, head + common + fsExtra + readAsset("shaders/" + fsName), fsName);
+                  if (vs == 0 || fs == 0) {
+                      return null;
+                  }
+                  int id = GLES30.glCreateProgram();
+                  GLES30.glAttachShader(id, vs);
+                  GLES30.glAttachShader(id, fs);
+                  GLES30.glLinkProgram(id);
+                  int[] status = new int[1];
+                  GLES30.glGetProgramiv(id, GLES30.GL_LINK_STATUS, status, 0);
+                  if (status[0] == 0) {
+                      Log.e(TAG, "Program link failed (" + vsName + "): " + GLES30.glGetProgramInfoLog(id));
+                      return null;
+                  }
+                  Prog p = new Prog();
+                  p.id = id;
+                  return p;
+              }
+
+              private static FloatBuffer floats(float[] a) {
+                  FloatBuffer fb = ByteBuffer.allocateDirect(a.length * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
+                  fb.put(a);
+                  fb.position(0);
+                  return fb;
+              }
+
+              private static ShortBuffer shorts(short[] a) {
+                  ShortBuffer sb = ByteBuffer.allocateDirect(a.length * 2).order(ByteOrder.nativeOrder()).asShortBuffer();
+                  sb.put(a);
+                  sb.position(0);
+                  return sb;
+              }
+
+              private int makeVao(float[] verts, short[] idx) {
+                  int[] vao = new int[1];
+                  int[] buf = new int[2];
+                  GLES30.glGenVertexArrays(1, vao, 0);
+                  GLES30.glGenBuffers(2, buf, 0);
+                  GLES30.glBindVertexArray(vao[0]);
+                  GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, buf[0]);
+                  GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, verts.length * 4, floats(verts), GLES30.GL_STATIC_DRAW);
+                  GLES30.glEnableVertexAttribArray(0);
+                  GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, 8, 0);
+                  GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, buf[1]);
+                  GLES30.glBufferData(GLES30.GL_ELEMENT_ARRAY_BUFFER, idx.length * 2, shorts(idx), GLES30.GL_STATIC_DRAW);
+                  GLES30.glBindVertexArray(0);
+                  return vao[0];
+              }
+
+              private static short[] gridIndices(int cols, int rows) {
+                  short[] idx = new short[cols * rows * 6];
                   int k = 0;
-                  for (int i = 0; i <= mh; i++) {
-                      float v = (float) i / mh;
-                      float yy = v * bh;
-                      float loc = 1f + extra * smooth(0.35f, 1f, v);
-                      float top = 1f - smooth(0.15f, 0.9f, v);
-                      for (int j = 0; j <= mw; j++) {
-                          float xx = (float) j / mw * bw;
-                          float px = cx + (xx - cx) * loc;
-                          float py = cy + (yy - cy) * loc;
-                          if (wind) {
-                              px += sinf(fxT * 1.35f + yy * 0.006f + xx * 0.004f) * amp * gust * (0.35f + 0.65f * top);
-                              py += sinf(fxT * 1.10f + xx * 0.005f) * amp * 0.4f * gust * top;
-                          }
-                          if (ripple) {
-                              float kk = smooth(ws, ws + 0.08f, v);
-                              px += sinf(yy * 0.045f + fxT * 1.7f) * 1.6f * kk;
-                          }
-                          verts[k++] = px;
-                          verts[k++] = py;
+                  for (int i = 0; i < rows; i++) {
+                      for (int j = 0; j < cols; j++) {
+                          int a = i * (cols + 1) + j;
+                          int b = a + 1;
+                          int c = a + cols + 1;
+                          int d = c + 1;
+                          idx[k++] = (short) a;
+                          idx[k++] = (short) c;
+                          idx[k++] = (short) b;
+                          idx[k++] = (short) b;
+                          idx[k++] = (short) c;
+                          idx[k++] = (short) d;
                       }
                   }
+                  return idx;
               }
 
-          """
-
-          os.makedirs(os.path.dirname(PATH), exist_ok=True)
-          with open(PATH, "w", encoding="utf-8", newline="\n") as f:
-              f.write(SRC)
-          print("wrote part 1:", PATH, len(SRC), "bytes")
-          PYEOF
-
-      - name: Generate renderer source part 2
-        run: |
-          python3 - <<'PYEOF'
-          import os
-
-          PATH = "NatureJourney/app/src/main/java/com/naturejourney/wallpaper/SceneRenderer.java"
-
-          SRC = r"""    // --------------------------------------------------------------- effects
-
-              private void initFx() {
-                  Scene s = fx;
-                  if (s == null) {
-                      return;
-                  }
-                  float qs = cfg.quality == 0 ? 0.5f : (cfg.quality == 1 ? 0.8f : 1f);
-                  nLeaf = cfg.weather ? Math.min(LEAF_MAX, (int) (s.leaves * qs * 1.5f)) : 0;
-                  nRain = cfg.weather ? Math.min(RAIN_MAX, (int) (s.rain * 220f * qs)) : 0;
-                  nBird = cfg.wildlife ? Math.min(BIRD_MAX, s.birds) : 0;
-                  nFly = cfg.wildlife ? Math.min(FLY_MAX, s.butterflies) : 0;
-                  nGlint = (cfg.water && s.waterStart >= 0f) ? Math.min(GLINT_MAX, (int) (30f * qs)) : 0;
-                  nFall = (cfg.water && s.waterfall) ? Math.min(FALL_MAX, (int) (24f * qs)) : 0;
-                  for (int i = 0; i < LEAF_MAX; i++) {
-                      resetLeaf(i, true);
-                  }
-                  for (int i = 0; i < RAIN_MAX; i++) {
-                      rx[i] = rnd.nextFloat() * 1.3f - 0.15f;
-                      ry[i] = rnd.nextFloat();
-                      rsp[i] = 0.9f + rnd.nextFloat() * 0.8f;
-                      rl[i] = (18f + rnd.nextFloat() * 24f) * dp;
-                  }
-                  for (int i = 0; i < RIP_MAX; i++) {
-                      rpa[i] = -rnd.nextFloat();
-                      rpx[i] = rnd.nextFloat() * W;
-                      rpy[i] = H * (0.66f + 0.3f * rnd.nextFloat());
-                  }
-                  for (int i = 0; i < BIRD_MAX; i++) {
-                      resetBird(i, true);
-                  }
-                  for (int i = 0; i < FLY_MAX; i++) {
-                      fbx[i] = W * (0.2f + 0.6f * rnd.nextFloat());
-                      fby[i] = H * (0.5f + 0.3f * rnd.nextFloat());
-                      fph[i] = rnd.nextFloat() * TWO_PI;
-                  }
-                  for (int i = 0; i < GLINT_MAX; i++) {
-                      gx[i] = rnd.nextFloat() * W;
-                      gy[i] = H * (0.6f + 0.35f * rnd.nextFloat());
-                      gph[i] = rnd.nextFloat() * TWO_PI;
-                      gsp[i] = 1.5f + rnd.nextFloat() * 2.5f;
-                      gl[i] = (8f + rnd.nextFloat() * 28f) * dp;
-                  }
-                  for (int i = 0; i < FALL_MAX; i++) {
-                      resetFall(i, true);
-                  }
-              }
-
-              private void resetLeaf(int i, boolean anywhere) {
-                  lx[i] = rnd.nextFloat() * W;
-                  ly[i] = anywhere ? rnd.nextFloat() * H : -rnd.nextFloat() * H * 0.2f - 20f;
-                  float d = 0.5f + rnd.nextFloat();
-                  lsz[i] = (5f + 6f * d) * dp;
-                  lvy[i] = (28f + 30f * d) * dp;
-                  lph[i] = rnd.nextFloat() * TWO_PI;
-                  lrot[i] = rnd.nextFloat() * 360f;
-                  lspin[i] = (rnd.nextFloat() - 0.5f) * 120f;
-                  lcol[i] = LEAF_COLORS[rnd.nextInt(LEAF_COLORS.length)];
-              }
-
-              private void resetBird(int i, boolean initial) {
-                  bdir[i] = rnd.nextBoolean() ? 1 : -1;
-                  bx[i] = bdir[i] > 0 ? -30f * dp : W + 30f * dp;
-                  by[i] = H * (0.07f + 0.22f * rnd.nextFloat());
-                  bv[i] = (45f + rnd.nextFloat() * 50f) * dp;
-                  bsz[i] = (6f + rnd.nextFloat() * 7f) * dp;
-                  bph[i] = rnd.nextFloat() * TWO_PI;
-                  bwait[i] = initial ? rnd.nextFloat() * 6f + i * 2f : 4f + rnd.nextFloat() * 14f;
-              }
-
-              private void resetFall(int i, boolean anywhere) {
-                  wx[i] = W * (0.32f + 0.36f * rnd.nextFloat());
-                  wy[i] = anywhere ? H * (0.1f + 0.6f * rnd.nextFloat()) : H * 0.08f;
-                  wl[i] = (30f + rnd.nextFloat() * 90f) * dp;
-                  wsp[i] = (260f + rnd.nextFloat() * 200f) * dp;
-              }
-
-              private void makeMistTexture() {
-                  mistTex = Bitmap.createBitmap(512, 256, Bitmap.Config.ARGB_8888);
-                  Canvas cv = new Canvas(mistTex);
-                  Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-                  Random r = new Random(7);
-                  for (int i = 0; i < 16; i++) {
-                      float cx = r.nextFloat() * 512f;
-                      float cy = 70f + r.nextFloat() * 120f;
-                      float rad = 45f + r.nextFloat() * 70f;
-                      for (int dx = -512; dx <= 512; dx += 512) {
-                          p.setShader(new RadialGradient(cx + dx, cy, rad, 0x66FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
-                          cv.drawCircle(cx + dx, cy, rad, p);
-                      }
-                  }
-                  Paint m = new Paint();
-                  m.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
-                  m.setShader(new LinearGradient(0f, 0f, 0f, 256f,
-                          new int[] {0x00000000, 0xFF000000, 0xFF000000, 0x00000000},
-                          new float[] {0f, 0.35f, 0.65f, 1f}, Shader.TileMode.CLAMP));
-                  cv.drawRect(0f, 0f, 512f, 256f, m);
-              }
-
-              private void drawEffects(Canvas c, float p) {
-                  Scene s = fx;
-                  if (s != null) {
-                      if (cfg.weather && s.rays) {
-                          drawRays(c);
-                      }
-                      if (cfg.weather) {
-                          drawMist(c, s.mist);
-                      }
-                      if (nGlint > 0) {
-                          drawGlints(c);
-                      }
-                      if (nFall > 0) {
-                          drawFalls(c);
-                      }
-                      if (nLeaf > 0) {
-                          drawLeaves(c);
-                      }
-                      if (nRain > 0) {
-                          drawRain(c, s.waterStart >= 0f && cfg.water);
-                      }
-                      if (nBird > 0) {
-                          drawBirds(c);
-                      }
-                      if (nFly > 0) {
-                          drawFlies(c);
-                      }
-                      drawGrade(c, s);
-                  }
-                  if (state == 2) {
-                      float a = sinf((float) Math.PI * p);
-                      fill.setColor(((int) (a * 0.42f * 255f) << 24) | 0xE6EEF0);
-                      c.drawRect(0f, 0f, W, H, fill);
-                      drawMist(c, a * 0.9f);
-                  }
-                  c.drawRect(0f, 0f, W, H, vignette);
-              }
-
-              private void drawRays(Canvas c) {
-                  float yb = H * 0.78f;
-                  for (int k = 0; k < 4; k++) {
-                      float pulse = 0.5f + 0.5f * sinf(fxT * 0.25f + k * 1.9f);
-                      rayPaint.setAlpha((int) (60f + 150f * pulse));
-                      float x0 = W * (0.05f + 0.24f * k) + sinf(fxT * 0.05f + k) * W * 0.03f;
-                      float bw = W * 0.10f;
-                      float slant = H * 0.28f;
-                      path.reset();
-                      path.moveTo(x0, 0f);
-                      path.lineTo(x0 + bw, 0f);
-                      path.lineTo(x0 + bw + slant, yb);
-                      path.lineTo(x0 + slant, yb);
-                      path.close();
-                      c.drawPath(path, rayPaint);
-                  }
-              }
-
-              private void drawMist(Canvas c, float strength) {
-                  if (strength <= 0.01f) {
-                      return;
-                  }
-                  int layers = cfg.quality == 0 ? 2 : 3;
-                  float tw = W * 1.8f;
-                  for (int k = 0; k < layers; k++) {
-                      float spd = (6f + 5f * k) * dp * (k % 2 == 0 ? 1f : -0.7f);
-                      float off = (fxT * spd) % tw;
-                      if (off < 0f) {
-                          off += tw;
-                      }
-                      float y0 = H * (0.38f + 0.13f * k);
-                      float hh = H * 0.34f;
-                      float a = strength * (0.9f - 0.15f * k) * (0.75f + 0.25f * sinf(fxT * 0.2f + k * 2f));
-                      mistPaint.setAlpha((int) (clamp(a, 0f, 1f) * 255f));
-                      rect.set(-off, y0, -off + tw, y0 + hh);
-                      c.drawBitmap(mistTex, null, rect, mistPaint);
-                      rect.set(-off + tw, y0, -off + 2f * tw, y0 + hh);
-                      c.drawBitmap(mistTex, null, rect, mistPaint);
-                  }
-              }
-
-              private void drawGlints(Canvas c) {
-                  line.setStrokeWidth(1.4f * dp);
-                  for (int i = 0; i < nGlint; i++) {
-                      float a = sinf(fxT * gsp[i] + gph[i]);
-                      gx[i] += 9f * dp * dtf;
-                      if (gx[i] > W) {
-                          gx[i] -= W + gl[i];
-                      }
-                      if (a <= 0f) {
-                          continue;
-                      }
-                      a = a * a * a;
-                      line.setColor(0xFFFFFFFF);
-                      line.setAlpha((int) (120f * a));
-                      c.drawLine(gx[i], gy[i], gx[i] + gl[i], gy[i], line);
-                  }
-              }
-
-              private void drawFalls(Canvas c) {
+              private void buildMeshes() {
+                  int na = 96;
+                  int nr = 110;
+                  float[] gv = new float[(na + 1) * (nr + 1) * 2];
                   int k = 0;
-                  for (int i = 0; i < nFall; i++) {
-                      wy[i] += wsp[i] * dtf;
-                      if (wy[i] > H * 0.72f) {
-                          resetFall(i, false);
+                  for (int i = 0; i <= nr; i++) {
+                      for (int j = 0; j <= na; j++) {
+                          gv[k++] = (float) j / na * 2f - 1f;
+                          gv[k++] = (float) i / nr;
                       }
-                      fallPts[k++] = wx[i];
-                      fallPts[k++] = wy[i];
-                      fallPts[k++] = wx[i];
-                      fallPts[k++] = wy[i] + wl[i];
                   }
-                  line.setStrokeWidth(1.6f * dp);
-                  line.setColor(0xFFFFFFFF);
-                  line.setAlpha(46);
-                  c.drawLines(fallPts, 0, nFall * 4, line);
+                  short[] gi = gridIndices(na, nr);
+                  gridVao = makeVao(gv, gi);
+                  gridIdxCount = gi.length;
+
+                  int segs = 6;
+                  int rings = 8;
+                  float[] tv = new float[(segs + 1) * (rings + 1) * 2];
+                  k = 0;
+                  for (int i = 0; i <= rings; i++) {
+                      for (int j = 0; j <= segs; j++) {
+                          tv[k++] = (float) j / segs * 6.2831853f;
+                          tv[k++] = (float) i / rings;
+                      }
+                  }
+                  short[] ti = gridIndices(segs, rings);
+                  treeVao = makeVao(tv, ti);
+                  treeIdxCount = ti.length;
               }
 
-              private void drawLeaves(Canvas c) {
-                  float gust = 0.55f + 0.45f * sinf(fxT * 0.31f);
-                  for (int i = 0; i < nLeaf; i++) {
-                      ly[i] += lvy[i] * dtf;
-                      lx[i] += (sinf(fxT * 0.9f + lph[i]) * 18f + gust * 20f) * dp * dtf;
-                      lrot[i] += lspin[i] * dtf;
-                      if (ly[i] > H + 30f || lx[i] > W + 40f) {
-                          resetLeaf(i, false);
-                      }
-                      fill.setColor(lcol[i]);
-                      fill.setAlpha(210);
-                      c.save();
-                      c.translate(lx[i], ly[i]);
-                      c.rotate(lrot[i]);
-                      rect.set(-lsz[i] * 0.5f, -lsz[i] * 0.28f, lsz[i] * 0.5f, lsz[i] * 0.28f);
-                      c.drawOval(rect, fill);
-                      c.restore();
-                  }
-              }
+              // ------------------------------------------------------------ per frame
 
-              private void drawRain(Canvas c, boolean ripples) {
-                  int k = 0;
-                  float drift = 0.14f * (float) H / W;
-                  for (int i = 0; i < nRain; i++) {
-                      ry[i] += rsp[i] * dtf;
-                      rx[i] -= rsp[i] * dtf * drift;
-                      if (ry[i] > 1.05f) {
-                          ry[i] = -0.05f;
-                          rx[i] = rnd.nextFloat() * 1.3f - 0.15f;
-                      }
-                      float x = rx[i] * W;
-                      float y = ry[i] * H;
-                      rainPts[k++] = x;
-                      rainPts[k++] = y;
-                      rainPts[k++] = x - rl[i] * 0.14f;
-                      rainPts[k++] = y + rl[i];
-                  }
-                  line.setStrokeWidth(1.1f * dp);
-                  line.setColor(0xFFDCE8F0);
-                  line.setAlpha(100);
-                  c.drawLines(rainPts, 0, nRain * 4, line);
-                  if (!ripples) {
+              @Override
+              public void onDrawFrame(GL10 gl) {
+                  long now = System.nanoTime();
+                  float dt = lastNs == 0L ? 0.033f : Math.min(0.1f, (now - lastNs) / 1.0e9f);
+                  lastNs = now;
+                  Config c = cfg;
+                  if (!ok) {
+                      GLES30.glClearColor(0.45f, 0.58f, 0.7f, 1f);
+                      GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT);
                       return;
                   }
-                  line.setStrokeWidth(1f * dp);
-                  for (int i = 0; i < RIP_MAX; i++) {
-                      rpa[i] += dtf * 1.1f;
-                      if (rpa[i] < 0f) {
-                          continue;
-                      }
-                      if (rpa[i] > 1f) {
-                          rpa[i] = -rnd.nextFloat() * 0.8f;
-                          rpx[i] = rnd.nextFloat() * W;
-                          rpy[i] = H * (0.66f + 0.3f * rnd.nextFloat());
-                          continue;
-                      }
-                      float r = (4f + 16f * rpa[i]) * dp;
-                      line.setColor(0xFFFFFFFF);
-                      line.setAlpha((int) (90f * (1f - rpa[i])));
-                      rect.set(rpx[i] - r, rpy[i] - r * 0.35f, rpx[i] + r, rpy[i] + r * 0.35f);
-                      c.drawOval(rect, line);
+                  time += dt;
+                  Terrain.env = c.env == 1 ? 0f : (c.env == 2 ? 1f : -1f);
+                  flight.update(dt, c.speed, c.height);
+                  updatePalette(dt, c);
+                  updateCamera(c);
+
+                  GLES30.glViewport(0, 0, vw, vh);
+                  GLES30.glClearColor(skyHor[0], skyHor[1], skyHor[2], 1f);
+                  GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT | GLES30.GL_DEPTH_BUFFER_BIT);
+                  float t = (float) (time % 3600.0);
+
+                  GLES30.glDisable(GLES30.GL_DEPTH_TEST);
+                  GLES30.glBindVertexArray(0);
+                  GLES30.glUseProgram(skyP.id);
+                  setCommon(skyP, c, t);
+                  GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3);
+
+                  GLES30.glEnable(GLES30.GL_DEPTH_TEST);
+                  GLES30.glDepthFunc(GLES30.GL_LEQUAL);
+
+                  GLES30.glUseProgram(terrP.id);
+                  setCommon(terrP, c, t);
+                  GLES30.glBindVertexArray(gridVao);
+                  GLES30.glDrawElements(GLES30.GL_TRIANGLES, gridIdxCount, GLES30.GL_UNSIGNED_SHORT, 0);
+
+                  int gw = TREE_GRID[c.quality];
+                  GLES30.glUseProgram(treeP.id);
+                  setCommon(treeP, c, t);
+                  GLES30.glUniform1i(treeP.u("uGW"), gw);
+                  GLES30.glUniform1f(treeP.u("uCell"), TREE_CELL);
+                  GLES30.glBindVertexArray(treeVao);
+                  GLES30.glDrawElementsInstanced(GLES30.GL_TRIANGLES, treeIdxCount, GLES30.GL_UNSIGNED_SHORT, 0, gw * gw);
+
+                  GLES30.glEnable(GLES30.GL_BLEND);
+                  GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA);
+                  GLES30.glDepthMask(false);
+                  GLES30.glUseProgram(waterP.id);
+                  setCommon(waterP, c, t);
+                  GLES30.glBindVertexArray(gridVao);
+                  GLES30.glDrawElements(GLES30.GL_TRIANGLES, gridIdxCount, GLES30.GL_UNSIGNED_SHORT, 0);
+                  GLES30.glDepthMask(true);
+                  GLES30.glDisable(GLES30.GL_BLEND);
+                  GLES30.glBindVertexArray(0);
+              }
+
+              private static void lerp3(float[][] k, int i, float f, float[] out) {
+                  for (int n = 0; n < 3; n++) {
+                      out[n] = k[i][n] + (k[i + 1][n] - k[i][n]) * f;
                   }
               }
 
-              private void drawBirds(Canvas c) {
-                  line.setColor(0xFF1E1E1E);
-                  line.setAlpha(200);
-                  line.setStrokeWidth(1.8f * dp);
-                  for (int i = 0; i < nBird; i++) {
-                      if (bwait[i] > 0f) {
-                          bwait[i] -= dtf;
-                          continue;
-                      }
-                      bph[i] += dtf * (8f + (i % 3) * 1.5f);
-                      bx[i] += bv[i] * bdir[i] * dtf;
-                      float x = bx[i];
-                      float w = bsz[i];
-                      if ((bdir[i] > 0 && x > W + 40f * dp) || (bdir[i] < 0 && x < -40f * dp)) {
-                          resetBird(i, false);
-                          continue;
-                      }
-                      float y = by[i] + sinf(fxT * 0.6f + i * 2f) * 10f * dp;
-                      float fl = sinf(bph[i]);
-                      path.reset();
-                      path.moveTo(x - w, y - fl * w * 0.55f);
-                      path.quadTo(x - w * 0.45f, y - fl * w * 0.15f - w * 0.28f, x, y);
-                      path.quadTo(x + w * 0.45f, y - fl * w * 0.15f - w * 0.28f, x + w, y - fl * w * 0.55f);
-                      c.drawPath(path, line);
+              private void updatePalette(float dt, Config c) {
+                  float u;
+                  if (c.tod == 0) {
+                      todPhase += dt / 220f;
+                      float pp = todPhase % 6f;
+                      u = pp < 3f ? pp : 6f - pp;
+                  } else {
+                      u = c.tod - 1;
                   }
+                  int i = Math.min(2, (int) Math.floor(u));
+                  float f = u - i;
+                  lerp3(K_SUN, i, f, sunCol);
+                  lerp3(K_TOP, i, f, skyTop);
+                  lerp3(K_HOR, i, f, skyHor);
+                  lerp3(K_FOG, i, f, fogCol);
+                  lerp3(K_AMB, i, f, ambCol);
+                  float elev = (K_ELEV[i] + (K_ELEV[i + 1] - K_ELEV[i]) * f) * 0.0174533f;
+                  sunDir[0] = (float) (Math.cos(elev) * Math.sin(sunAz));
+                  sunDir[1] = (float) Math.sin(elev);
+                  sunDir[2] = (float) (Math.cos(elev) * Math.cos(sunAz));
               }
 
-              private void drawFlies(Canvas c) {
-                  for (int i = 0; i < nFly; i++) {
-                      float ph = fph[i];
-                      float x = fbx[i] + sinf(fxT * 0.55f + ph) * 70f * dp + sinf(fxT * 1.7f + ph * 2f) * 16f * dp;
-                      float y = fby[i] + sinf(fxT * 0.43f + ph * 1.7f) * 45f * dp + cosf(fxT * 2.1f + ph) * 9f * dp;
-                      float wing = 0.25f + 0.75f * Math.abs(sinf(fxT * 11f + ph));
-                      float sz = 6f * dp;
-                      fill.setColor(FLY_COLORS[i % FLY_COLORS.length]);
-                      fill.setAlpha(225);
-                      rect.set(x - sz * wing, y - sz * 0.6f, x, y + sz * 0.3f);
-                      c.drawOval(rect, fill);
-                      rect.set(x, y - sz * 0.6f, x + sz * wing, y + sz * 0.3f);
-                      c.drawOval(rect, fill);
-                      rect.set(x - sz * wing * 0.7f, y, x, y + sz * 0.8f);
-                      c.drawOval(rect, fill);
-                      rect.set(x, y, x + sz * wing * 0.7f, y + sz * 0.8f);
-                      c.drawOval(rect, fill);
-                      line.setColor(0xFF222222);
-                      line.setAlpha(230);
-                      line.setStrokeWidth(1.2f * dp);
-                      c.drawLine(x, y - sz * 0.5f, x, y + sz * 0.6f, line);
+              private void updateCamera(Config c) {
+                  float t = (float) time;
+                  float pitch = flight.pitch;
+                  float roll = flight.bank();
+                  if (c.shake) {
+                      pitch += 0.004f * (float) Math.sin(t * 9.3f) + 0.003f * (float) Math.sin(t * 15.7f + 1f);
+                      roll += 0.006f * (float) Math.sin(t * 7.1f + 2f) + 0.004f * (float) Math.sin(t * 13.3f);
                   }
+                  float cp = (float) Math.cos(pitch);
+                  float sp = (float) Math.sin(pitch);
+                  float sy = (float) Math.sin(flight.yaw);
+                  float cy = (float) Math.cos(flight.yaw);
+                  fwd[0] = cp * sy;
+                  fwd[1] = sp;
+                  fwd[2] = cp * cy;
+                  // right = normalize(cross(fwd, worldUp)) = (-fz, 0, fx)
+                  float rl = (float) Math.sqrt(fwd[2] * fwd[2] + fwd[0] * fwd[0]);
+                  float rx = -fwd[2] / rl;
+                  float rz = fwd[0] / rl;
+                  // up = cross(right, fwd)
+                  float ux = 0f * fwd[2] - rz * fwd[1];
+                  float uy = rz * fwd[0] - rx * fwd[2];
+                  float uz = rx * fwd[1] - 0f * fwd[0];
+                  float cr = (float) Math.cos(roll);
+                  float sr = (float) Math.sin(roll);
+                  // banking: up tilts toward the inside of the turn, right follows
+                  upv[0] = ux * cr - rx * sr;
+                  upv[1] = uy * cr;
+                  upv[2] = uz * cr - rz * sr;
+                  rgt[0] = rx * cr + ux * sr;
+                  rgt[1] = uy * sr;
+                  rgt[2] = rz * cr + uz * sr;
+
+                  float ex = (float) flight.x;
+                  float ez = (float) flight.z;
+                  camY = flight.y;
+                  float fovY = 80f;
+                  tanY = (float) Math.tan(Math.toRadians(fovY * 0.5));
+                  float aspect = (float) vw / vh;
+                  tanX = tanY * aspect;
+                  Matrix.perspectiveM(proj, 0, fovY, aspect, 1f, FAR + 500f);
+                  Matrix.setLookAtM(view, 0, ex, camY, ez, ex + fwd[0], camY + fwd[1], ez + fwd[2], upv[0], upv[1], upv[2]);
+                  Matrix.multiplyMM(vp, 0, proj, 0, view, 0);
               }
 
-              private void drawGrade(Canvas c, Scene s) {
-                  float breathe = 0.5f + 0.5f * sinf(fxT * 0.05f);
-                  int ta = (int) (10f + 16f * breathe);
-                  fill.setColor((ta << 24) | (s.tint & 0xFFFFFF));
-                  c.drawRect(0f, 0f, W, H, fill);
-                  float shadow = Math.max(0f, sinf(fxT * 0.07f + 1f));
-                  int da = (int) (26f * shadow) + ((s.rain > 0f && cfg.weather) ? 34 : 0);
-                  if (da > 0) {
-                      fill.setColor(da << 24);
-                      c.drawRect(0f, 0f, W, H, fill);
-                  }
+              private void v3(Prog p, String name, float[] v) {
+                  GLES30.glUniform3f(p.u(name), v[0], v[1], v[2]);
               }
 
-              // --------------------------------------------------------------- helpers
-
-              private static float sinf(float x) {
-                  return (float) Math.sin(x);
-              }
-
-              private static float cosf(float x) {
-                  return (float) Math.cos(x);
-              }
-
-              private static float clamp(float v, float lo, float hi) {
-                  return v < lo ? lo : (v > hi ? hi : v);
-              }
-
-              private static float smooth(float a, float b, float x) {
-                  float t = clamp((x - a) / (b - a), 0f, 1f);
-                  return t * t * (3f - 2f * t);
-              }
-
-              private static float ease(float x) {
-                  float t = clamp(x, 0f, 1f);
-                  return t * t * (3f - 2f * t);
+              private void setCommon(Prog p, Config c, float t) {
+                  GLES30.glUniformMatrix4fv(p.u("uVP"), 1, false, vp, 0);
+                  GLES30.glUniform2f(p.u("uCam"), (float) flight.x, (float) flight.z);
+                  GLES30.glUniform3f(p.u("uCamPos"), (float) flight.x, camY, (float) flight.z);
+                  GLES30.glUniform1f(p.u("uYaw"), flight.yaw);
+                  GLES30.glUniform1f(p.u("uHalf"), 1.05f);
+                  GLES30.glUniform1f(p.u("uNear"), NEAR_R);
+                  GLES30.glUniform1f(p.u("uLogR"), (float) Math.log(FAR / NEAR_R));
+                  GLES30.glUniform1f(p.u("uEnv"), Terrain.env);
+                  GLES30.glUniform1f(p.u("uTime"), t);
+                  GLES30.glUniform1f(p.u("uFogD"), 0.0006f + 0.0004f * c.mist);
+                  GLES30.glUniform1f(p.u("uMist"), c.mist);
+                  GLES30.glUniform2f(p.u("uTan"), tanX, tanY);
+                  v3(p, "uRight", rgt);
+                  v3(p, "uUp", upv);
+                  v3(p, "uFwd", fwd);
+                  v3(p, "uSunDir", sunDir);
+                  v3(p, "uSunCol", sunCol);
+                  v3(p, "uSkyTop", skyTop);
+                  v3(p, "uSkyHor", skyHor);
+                  v3(p, "uFog", fogCol);
+                  v3(p, "uAmb", ambCol);
               }
           }
           """
 
-          os.makedirs(os.path.dirname(PATH), exist_ok=True)
-          with open(PATH, "a", encoding="utf-8", newline="\n") as f:
-              f.write(SRC)
-          print("appended part 2:", PATH, len(SRC), "bytes")
+          for path, text in FILES.items():
+              os.makedirs(os.path.dirname(path), exist_ok=True)
+              with open(path, "w", encoding="utf-8", newline="\n") as f:
+                  f.write(text)
+              print("wrote", path, len(text), "bytes")
           PYEOF
 
-      - name: Download nature photos with generated fallback
+      - name: Generate shaders part 1
         run: |
           python3 - <<'PYEOF'
-          import html
-          import io
-          import json
-          import math
           import os
-          import random
-          import re
-          import time
-          import urllib.parse
-          import urllib.request
 
-          from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
+          FILES = {}
 
-          ASSETS = "NatureJourney/app/src/main/assets"
-          SCENES_DIR = ASSETS + "/scenes"
-          API = "https://commons.wikimedia.org/w/api.php"
-          UA = "NatureJourneyBuild/1.0 (personal live wallpaper build on GitHub Actions)"
-          FAST = os.environ.get("NJ_FAST") == "1"
+          FILES["NatureJourney/app/src/main/assets/shaders/common.glsl"] = r"""uniform float uEnv;
 
-          # title, search keywords, fallback sky top, fallback sky bottom, fallback hill colour
-          SCENES = [
-              ("Tropical rainforest", "tropical rainforest jungle", (130, 190, 200), (230, 240, 215), (28, 84, 48)),
-              ("Hidden mountain waterfall", "waterfall forest", (150, 190, 215), (225, 235, 235), (36, 92, 60)),
-              ("Himalayan mountain trail", "Himalaya mountain trail trekking", (110, 160, 215), (235, 225, 205), (96, 92, 80)),
-              ("Alpine lake", "alpine lake mountains", (95, 150, 215), (215, 232, 245), (60, 96, 86)),
-              ("Dense misty forest", "misty forest fog trees", (170, 185, 185), (222, 228, 224), (40, 70, 56)),
-              ("Rocky river valley", "river valley rocks", (120, 170, 215), (232, 230, 215), (86, 96, 70)),
-              ("Rainforest cave", "cave entrance rainforest", (150, 170, 150), (200, 215, 190), (40, 60, 45)),
-              ("Mountain sunrise", "mountain sunrise", (90, 100, 170), (255, 190, 120), (60, 56, 80)),
-              ("Natural swimming pool", "natural pool clear water forest", (130, 190, 215), (225, 240, 235), (34, 100, 80)),
-              ("Remote wilderness", "wilderness landscape nature", (120, 170, 220), (235, 232, 215), (70, 100, 62)),
-          ]
+          uint ihash(uvec2 p) {
+              uint h = p.x * 374761393u + p.y * 668265263u;
+              h = (h ^ (h >> 13u)) * 1274126177u;
+              return h ^ (h >> 16u);
+          }
 
-          BAD = re.compile(
-              r"\b(map|maps|diagram|drawing|painting|illustration|stamp|logo|icon|poster|postcard|"
-              r"engraving|sketch|satellite|screenshot|chart|graph)\b"
-          )
+          float hash21(vec2 c) {
+              uvec2 i = uvec2(ivec2(c + 100000.0));
+              return float(ihash(i) & 16777215u) * (1.0 / 16777216.0);
+          }
 
-          NET = {"fails": 0, "down": False}
+          float vnoise(vec2 p) {
+              vec2 i = floor(p);
+              vec2 f = p - i;
+              f = f * f * (3.0 - 2.0 * f);
+              float a = hash21(i);
+              float b = hash21(i + vec2(1.0, 0.0));
+              float c = hash21(i + vec2(0.0, 1.0));
+              float d = hash21(i + vec2(1.0, 1.0));
+              return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+          }
 
-
-          def http_get(url, timeout=60, tries=3):
-              if NET["down"]:
-                  raise RuntimeError("network marked as unavailable")
-              last = None
-              for attempt in range(tries):
-                  try:
-                      req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
-                      with urllib.request.urlopen(req, timeout=timeout) as resp:
-                          data = resp.read()
-                      NET["fails"] = 0
-                      return data
-                  except Exception as exc:
-                      last = exc
-                      if not FAST:
-                          time.sleep(2 * (attempt + 1))
-              NET["fails"] += 1
-              if NET["fails"] >= 4:
-                  NET["down"] = True
-                  print("Network looks unavailable, switching to generated scenes for the rest.")
-              raise last
-
-
-          def api_search(expr, width=3840):
-              params = {
-                  "action": "query",
-                  "format": "json",
-                  "formatversion": "2",
-                  "generator": "search",
-                  "gsrnamespace": "6",
-                  "gsrsearch": expr,
-                  "gsrlimit": "40",
-                  "prop": "imageinfo",
-                  "iiprop": "url|size|mime|extmetadata",
-                  "iiurlwidth": str(width),
-                  "iiextmetadatafilter": "LicenseShortName|Artist|ObjectName",
+          float biomeAt(vec2 p) {
+              if (uEnv >= 0.0) {
+                  return uEnv;
               }
-              raw = http_get(API + "?" + urllib.parse.urlencode(params), timeout=60)
-              data = json.loads(raw.decode("utf-8"))
-              if "error" in data:
-                  raise RuntimeError(str(data["error"]))
-              out = []
-              for page in data.get("query", {}).get("pages", []):
-                  infos = page.get("imageinfo") or []
-                  if infos:
-                      out.append((page.get("index", 9999), page.get("title", ""), infos[0]))
-              out.sort(key=lambda item: item[0])
-              return out
+              return smoothstep(0.38, 0.62, vnoise(p * 0.00016 + vec2(5.1, 2.7)));
+          }
 
+          float height(vec2 p) {
+              float b = biomeAt(p);
+              vec2 q = p * 0.0012;
+              float n = 0.0;
+              float a = 0.5;
+              for (int i = 0; i < 5; i++) {
+                  n += a * vnoise(q);
+                  q = q * 2.03 + vec2(1.7, 9.2);
+                  a *= 0.5;
+              }
+              float amp = mix(60.0, 260.0, b);
+              float rg = 1.0 - abs(2.0 * vnoise(p * 0.0021 + vec2(9.3, 1.7)) - 1.0);
+              float h = 10.0 + n * amp * 0.9 + rg * rg * b * 90.0;
+              float lake = 1.0 - smoothstep(0.22, 0.34, vnoise(p * 0.0007 + vec2(17.3, 4.1)));
+              h = mix(h, -8.0, lake);
+              vec2 wp = p + 120.0 * vec2(vnoise(p * 0.0023 + vec2(3.3, 1.1)) - 0.5,
+                                         vnoise(p * 0.0023 + vec2(8.8, 4.4)) - 0.5);
+              float rv = abs(vnoise(wp * 0.0014 + vec2(2.2, 6.6)) - 0.5);
+              float river = 1.0 - smoothstep(0.0, mix(0.026, 0.012, b), rv);
+              h = mix(h, min(h, -6.0), river);
+              return h;
+          }
+          """
 
-          def meta(info, key):
-              value = ((info.get("extmetadata") or {}).get(key) or {}).get("value", "")
-              return html.unescape(re.sub(r"<[^>]+>", "", value)).strip()
+          FILES["NatureJourney/app/src/main/assets/shaders/skylib.glsl"] = r"""uniform vec3 uSkyTop;
+          uniform vec3 uSkyHor;
+          uniform vec3 uSunDir;
+          uniform vec3 uSunCol;
+          uniform vec3 uFog;
 
+          vec3 skyGrad(vec3 rd) {
+              float h = clamp(rd.y, 0.0, 1.0);
+              vec3 col = mix(uSkyHor, uSkyTop, pow(h, 0.5));
+              float sd = max(dot(rd, uSunDir), 0.0);
+              col += uSunCol * (pow(sd, 900.0) * 4.0 + pow(sd, 12.0) * 0.22 + pow(sd, 3.0) * 0.06);
+              col = mix(col, uFog, exp(-max(rd.y, 0.0) * 9.0) * 0.5);
+              return col;
+          }
+          """
 
-          def licence_ok(info):
-              lic = meta(info, "LicenseShortName").lower()
-              if not lic:
-                  return False
-              tokens = re.findall(r"[a-z0-9]+", lic)
-              if "nc" in tokens or "nd" in tokens:
-                  return False
-              return lic.startswith(("cc by", "cc-by", "cc0", "public domain", "pd"))
+          FILES["NatureJourney/app/src/main/assets/shaders/sky_vs.glsl"] = r"""out vec2 vNdc;
 
+          void main() {
+              vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+              vNdc = p * 2.0 - 1.0;
+              gl_Position = vec4(vNdc, 1.0, 1.0);
+          }
+          """
 
-          def candidate_ok(title, info):
-              if info.get("mime") != "image/jpeg":
-                  return False
-              w = info.get("width", 0)
-              h = info.get("height", 0)
-              if min(w, h) < 1500 or max(w, h) < 2400:
-                  return False
-              ratio = w / float(h)
-              if ratio < 0.6 or ratio > 2.0:
-                  return False
-              if BAD.search(title.lower()):
-                  return False
-              return licence_ok(info)
+          FILES["NatureJourney/app/src/main/assets/shaders/sky_fs.glsl"] = r"""in vec2 vNdc;
+          uniform vec3 uRight;
+          uniform vec3 uUp;
+          uniform vec3 uFwd;
+          uniform vec3 uCamPos;
+          uniform vec2 uTan;
+          uniform float uTime;
+          out vec4 oCol;
 
+          float cfbm(vec2 p) {
+              float s = 0.0;
+              float a = 0.5;
+              for (int i = 0; i < 4; i++) {
+                  s += a * vnoise(p);
+                  p = p * 2.1 + vec2(3.1, 1.7);
+                  a *= 0.5;
+              }
+              return s;
+          }
 
-          def prepare(data):
-              im = Image.open(io.BytesIO(data))
-              im.load()
-              im = im.convert("RGB")
-              w, h = im.size
-              if min(w, h) < 1200:
-                  return None
-              scale = min(1.0, 1920.0 / min(w, h), 3840.0 / max(w, h))
-              if scale < 1.0:
-                  im = im.resize((max(1, round(w * scale)), max(1, round(h * scale))), Image.Resampling.LANCZOS)
-              if ImageStat.Stat(im.convert("L")).stddev[0] < 12:
-                  return None
-              return im
+          void main() {
+              vec3 rd = normalize(uFwd + uRight * (vNdc.x * uTan.x) + uUp * (vNdc.y * uTan.y));
+              vec3 col = skyGrad(rd);
+              if (rd.y > 0.01) {
+                  vec2 cp = (uCamPos.xz + rd.xz / rd.y * 2500.0) * 0.0004 + vec2(uTime * 0.004, 0.0);
+                  float c = smoothstep(0.52, 0.80, cfbm(cp));
+                  float horizon = smoothstep(0.01, 0.2, rd.y);
+                  float lit = clamp(uSunDir.y * 1.5 + 0.2, 0.0, 1.0);
+                  vec3 cc = mix(uSkyHor, vec3(1.0), 0.75) * (0.55 + 0.6 * lit)
+                          + uSunCol * 0.12 * pow(max(dot(rd, uSunDir), 0.0), 4.0);
+                  col = mix(col, cc, c * 0.85 * horizon);
+              }
+              oCol = vec4(col, 1.0);
+          }
+          """
 
+          FILES["NatureJourney/app/src/main/assets/shaders/terrain_vs.glsl"] = r"""layout(location = 0) in vec2 aGrid;
+          uniform mat4 uVP;
+          uniform vec2 uCam;
+          uniform float uYaw;
+          uniform float uHalf;
+          uniform float uNear;
+          uniform float uLogR;
+          out vec3 vPos;
+          out vec3 vN;
+          out float vB;
 
-          def save_checked(im, path):
-              im.save(path, "JPEG", quality=84, optimize=True)
-              with Image.open(path) as check:
-                  check.verify()
-              with Image.open(path) as check:
-                  check.load()
-                  if min(check.size) < 1000:
-                      raise RuntimeError("saved image too small")
-              if os.path.getsize(path) < 50000:
-                  raise RuntimeError("saved image suspiciously small")
+          void main() {
+              float R = uNear * exp(uLogR * aGrid.y);
+              float ang = uYaw + aGrid.x * uHalf;
+              vec2 p = uCam + vec2(sin(ang), cos(ang)) * R;
+              float h = height(p);
+              float e = max(1.0, R * 0.025);
+              float hx = height(p + vec2(e, 0.0)) - height(p - vec2(e, 0.0));
+              float hz = height(p + vec2(0.0, e)) - height(p - vec2(0.0, e));
+              vN = normalize(vec3(-hx, 2.0 * e, -hz));
+              vPos = vec3(p.x, h, p.y);
+              vB = biomeAt(p);
+              gl_Position = uVP * vec4(vPos, 1.0);
+          }
+          """
 
+          FILES["NatureJourney/app/src/main/assets/shaders/terrain_fs.glsl"] = r"""in vec3 vPos;
+          in vec3 vN;
+          in float vB;
+          uniform vec3 uCamPos;
+          uniform vec3 uSunDir;
+          uniform vec3 uSunCol;
+          uniform vec3 uAmb;
+          uniform vec3 uFog;
+          uniform float uFogD;
+          uniform float uMist;
+          out vec4 oCol;
 
-          def query_chain(keywords):
-              return [
-                  keywords + ' deepcategory:"Featured pictures on Wikimedia Commons" filetype:bitmap',
-                  keywords + ' incategory:"Quality images" filetype:bitmap',
-                  keywords + " filetype:bitmap filew:>3000 fileh:>2000",
-                  keywords + " filetype:bitmap",
-              ]
+          void main() {
+              vec3 N = normalize(vN);
+              float slope = 1.0 - N.y;
+              float h = vPos.y;
+              float n1 = vnoise(vPos.xz * 0.35);
+              float n2 = vnoise(vPos.xz * 1.3);
+              float n3 = vnoise(vPos.xz * 0.05);
+              float leaf = n1 * 0.6 + n2 * 0.4;
+              vec3 canopy = mix(vec3(0.06, 0.18, 0.06), vec3(0.14, 0.32, 0.09), leaf);
+              canopy = mix(canopy, vec3(0.19, 0.33, 0.09), n3 * 0.5);
+              vec3 conifer = mix(vec3(0.04, 0.10, 0.07), vec3(0.08, 0.18, 0.11), leaf);
+              vec3 col = mix(canopy, conifer, vB);
+              float treeLine = mix(230.0, 120.0, vB);
+              vec3 grass = mix(vec3(0.20, 0.27, 0.10), vec3(0.32, 0.35, 0.14), n3);
+              vec3 rock = mix(vec3(0.22, 0.20, 0.18), vec3(0.38, 0.35, 0.31), n1);
+              col = mix(col, grass, smoothstep(treeLine * 0.8, treeLine * 1.05, h));
+              float rocky = max(smoothstep(0.25, 0.45, slope), smoothstep(treeLine * 1.15, treeLine * 1.5, h) * 0.8);
+              col = mix(col, rock, rocky);
+              float snow = smoothstep(170.0, 215.0, h + n1 * 25.0) * (1.0 - smoothstep(0.35, 0.65, slope));
+              col = mix(col, vec3(0.86, 0.89, 0.93), snow * vB);
+              col = mix(col, vec3(0.30, 0.27, 0.18), 1.0 - smoothstep(0.5, 3.0, h));
+              float diff = max(dot(N, uSunDir), 0.0);
+              vec3 light = diff * uSunCol + uAmb * (0.5 + 0.5 * N.y);
+              col *= light * (0.82 + 0.36 * n2);
 
+              vec3 vd = vPos - uCamPos;
+              float dist = length(vd);
+              vec3 V = vd / dist;
+              float fogA = 1.0 - exp(-dist * uFogD);
+              float mist = (1.0 - exp(-dist * 0.0016)) * uMist * exp(-max(vPos.y, 0.0) * 0.012);
+              float f = clamp(fogA + mist * 0.6, 0.0, 1.0);
+              vec3 fc = uFog + uSunCol * pow(max(dot(V, uSunDir), 0.0), 6.0) * 0.18;
+              oCol = vec4(mix(col, fc, f), 1.0);
+          }
+          """
 
-          def fetch_scene(idx, title, keywords, used, out_path):
-              downloads = 0
-              for expr in query_chain(keywords):
-                  if NET["down"] or downloads >= 8:
-                      break
-                  try:
-                      results = api_search(expr)
-                  except Exception as exc:
-                      print("  search failed:", str(exc)[:120])
-                      continue
-                  if not FAST:
-                      time.sleep(1)
-                  for _, ftitle, info in results:
-                      if ftitle in used or not candidate_ok(ftitle, info):
-                          continue
-                      url = info.get("thumburl") or info.get("url")
-                      if not url:
-                          continue
-                      downloads += 1
-                      try:
-                          im = prepare(http_get(url, timeout=120))
-                          if im is None:
-                              continue
-                          save_checked(im, out_path)
-                      except Exception as exc:
-                          print("  download/convert failed:", ftitle, str(exc)[:100])
-                          if downloads >= 8 or NET["down"]:
-                              break
-                          continue
-                      used.add(ftitle)
-                      artist = meta(info, "Artist") or "unknown author"
-                      lic = meta(info, "LicenseShortName")
-                      page = info.get("descriptionurl", "")
-                      print("  using:", ftitle, "|", lic)
-                      return True, "%s: %s by %s (%s) %s" % (title, ftitle, artist, lic, page)
-              return False, ""
+          for path, text in FILES.items():
+              os.makedirs(os.path.dirname(path), exist_ok=True)
+              with open(path, "w", encoding="utf-8", newline="\n") as f:
+                  f.write(text)
+              print("wrote", path, len(text), "bytes")
+          PYEOF
 
+      - name: Generate shaders part 2
+        run: |
+          python3 - <<'PYEOF'
+          import os
 
-          def mix(a, b, t):
-              return tuple(int(a[i] * (1 - t) + b[i] * t) for i in range(3))
+          FILES = {}
 
+          FILES["NatureJourney/app/src/main/assets/shaders/tree_vs.glsl"] = r"""layout(location = 0) in vec2 aP;
+          uniform mat4 uVP;
+          uniform vec2 uCam;
+          uniform vec3 uCamPos;
+          uniform int uGW;
+          uniform float uCell;
+          uniform float uTime;
+          uniform vec3 uSunDir;
+          uniform vec3 uSunCol;
+          uniform vec3 uAmb;
+          uniform vec3 uFog;
+          uniform float uFogD;
+          uniform float uMist;
+          out vec3 vCol;
 
-          def procedural(idx, top, bottom, hill):
-              rnd = random.Random(1000 + idx)
-              w, h = 2880, 1920
-              im = Image.new("RGB", (w, h))
-              d = ImageDraw.Draw(im)
-              for y in range(h):
-                  d.line([(0, y), (w, y)], fill=mix(top, bottom, min(1.0, y / (h * 0.7))))
-              glow = Image.new("RGB", (w, h), (0, 0, 0))
-              gd = ImageDraw.Draw(glow)
-              sx = int(w * rnd.uniform(0.3, 0.7))
-              sy = int(h * rnd.uniform(0.2, 0.35))
-              for r in range(520, 0, -20):
-                  v = int(110 * (1 - r / 520.0) ** 2)
-                  gd.ellipse([sx - r, sy - r, sx + r, sy + r], fill=(v, int(v * 0.9), int(v * 0.7)))
-              glow = glow.filter(ImageFilter.GaussianBlur(40))
-              im = ImageChops.add(im, glow)
-              d = ImageDraw.Draw(im)
-              layers = 5
-              for layer in range(layers):
-                  base = h * (0.40 + 0.12 * layer)
-                  amp = h * (0.10 - 0.012 * layer)
-                  f1, f2 = rnd.uniform(1.0, 2.2), rnd.uniform(3.0, 6.0)
-                  p1, p2 = rnd.uniform(0, 6.28), rnd.uniform(0, 6.28)
-                  haze = max(0.0, 0.62 - 0.15 * layer)
-                  col = mix(tuple(int(c * (1 - 0.06 * layer)) for c in hill), bottom, haze)
-                  dark = tuple(int(c * 0.78) for c in col)
+          void main() {
+              int id = gl_InstanceID;
+              float hw = float(uGW / 2);
+              vec2 g = vec2(float(id % uGW), float(id / uGW)) - vec2(hw);
+              vec2 cell = floor(uCam / uCell + 0.5) + g;
+              float r3 = hash21(cell + vec2(71.0, 53.0));
+              vec2 pos = (cell + (vec2(hash21(cell), hash21(cell + vec2(31.0, 17.0))) - 0.5) * 0.9) * uCell;
+              float b = biomeAt(pos);
+              float clump = vnoise(pos * 0.006 + vec2(3.0, 8.0));
+              float dens = mix(0.95, 0.55, b) * smoothstep(0.15, 0.40, clump * 0.7 + (1.0 - b) * 0.35);
+              float dist = length(pos - uCam);
+              float fade = 1.0 - smoothstep(0.62, 0.95, dist / (hw * uCell));
+              if (r3 > dens || fade <= 0.01) {
+                  gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+                  vCol = vec3(0.0);
+                  return;
+              }
+              float h0 = height(pos);
+              float treeLine = mix(230.0, 120.0, b);
+              if (h0 < 1.2 || h0 > treeLine) {
+                  gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+                  vCol = vec3(0.0);
+                  return;
+              }
+              float r4 = hash21(cell + vec2(13.0, 91.0));
+              float conif = smoothstep(0.4, 0.6, b);
+              float H = mix(10.0, 16.0, conif) * (0.7 + 0.6 * r4) * fade;
+              float t = aP.x;
+              float v = aP.y;
+              float radJ = H * 0.55 * sin(3.14159 * v);
+              float yJ = H * (0.25 + 0.75 * v);
+              float radC = H * 0.22 * (1.0 - v) * (0.75 + 0.25 * sin(v * 18.85));
+              float yC = H * v;
+              float rad = mix(radJ, radC, conif);
+              float yy = mix(yJ, yC, conif);
+              vec3 local = vec3(cos(t) * rad, yy, sin(t) * rad);
+              float sw = sin(uTime * 1.3 + r4 * 6.28) * 0.04 * H * v * v;
+              local.x += sw;
+              local.z += cos(uTime * 1.1 + r3 * 6.28) * 0.03 * H * v * v;
+              vec3 wp = vec3(pos.x, h0 - 0.5, pos.y) + local;
 
-                  def ridge(x):
-                      return base - amp * (0.6 * math.sin(x / w * f1 * 6.2832 + p1) + 0.4 * math.sin(x / w * f2 * 6.2832 + p2))
+              vec3 nJ = vec3(cos(t) * sin(3.14159 * v), -cos(3.14159 * v), sin(t) * sin(3.14159 * v));
+              vec3 nC = normalize(vec3(cos(t), 0.55, sin(t)));
+              vec3 n = normalize(mix(nJ, nC, conif));
+              vec3 baseJ = mix(vec3(0.07, 0.22, 0.06), vec3(0.17, 0.35, 0.09), r4);
+              vec3 baseC = mix(vec3(0.04, 0.10, 0.07), vec3(0.08, 0.18, 0.11), r4);
+              vec3 base = mix(baseJ, baseC, conif) * (0.85 + 0.3 * r3);
+              float ao = mix(mix(0.5, 1.0, v), mix(0.6, 1.0, v), conif);
+              float wrap = max(dot(n, uSunDir) * 0.7 + 0.3, 0.0);
+              vec3 col = base * (wrap * uSunCol + uAmb * (0.6 + 0.4 * n.y)) * ao;
 
-                  pts = [(0, h)] + [(x, ridge(x)) for x in range(0, w + 1, 16)] + [(w, h)]
-                  d.polygon(pts, fill=col)
-                  step = 12 + 2 * (layers - layer)
-                  for x in range(0, w, step):
-                      y = ridge(x)
-                      th = rnd.uniform(30, 70) * (0.6 + 0.25 * layer)
-                      tw = th * 0.28
-                      d.polygon([(x, y - th), (x - tw, y + 6), (x + tw, y + 6)], fill=dark)
-              im = im.filter(ImageFilter.GaussianBlur(1.4))
-              noise = Image.effect_noise((w, h), 28).convert("RGB")
-              return Image.blend(im, noise, 0.04)
+              vec3 vd = wp - uCamPos;
+              float dd = length(vd);
+              vec3 V = vd / dd;
+              float fogA = 1.0 - exp(-dd * uFogD);
+              float mist = (1.0 - exp(-dd * 0.0016)) * uMist * exp(-max(wp.y, 0.0) * 0.012);
+              float f = clamp(fogA + mist * 0.6, 0.0, 1.0);
+              vec3 fc = uFog + uSunCol * pow(max(dot(V, uSunDir), 0.0), 6.0) * 0.18;
+              vCol = mix(col, fc, f);
+              gl_Position = uVP * vec4(wp, 1.0);
+          }
+          """
 
+          FILES["NatureJourney/app/src/main/assets/shaders/tree_fs.glsl"] = r"""in vec3 vCol;
+          out vec4 oCol;
 
-          def main():
-              os.makedirs(SCENES_DIR, exist_ok=True)
-              used = set()
-              credits = []
-              real = 0
-              for idx, (title, keywords, top, bottom, hill) in enumerate(SCENES, start=1):
-                  out_path = "%s/scene_%02d.jpg" % (SCENES_DIR, idx)
-                  print("Scene %d: %s" % (idx, title))
-                  ok = False
-                  credit = ""
-                  if not NET["down"]:
-                      try:
-                          ok, credit = fetch_scene(idx, title, keywords, used, out_path)
-                      except Exception as exc:
-                          print("  fetch error:", str(exc)[:120])
-                  if ok:
-                      real += 1
-                      credits.append(credit)
-                  else:
-                      print("  using generated fallback scene")
-                      save_checked(procedural(idx, top, bottom, hill), out_path)
-                      credits.append("%s: generated placeholder scene (no photo could be downloaded)" % title)
-              with open(ASSETS + "/credits.txt", "w", encoding="utf-8") as f:
-                  f.write("\n\n".join(credits) + "\n")
-              print("Photos downloaded: %d of %d, generated fallbacks: %d" % (real, len(SCENES), len(SCENES) - real))
+          void main() {
+              oCol = vec4(vCol, 1.0);
+          }
+          """
 
+          FILES["NatureJourney/app/src/main/assets/shaders/water_vs.glsl"] = r"""layout(location = 0) in vec2 aGrid;
+          uniform mat4 uVP;
+          uniform vec2 uCam;
+          uniform float uYaw;
+          uniform float uHalf;
+          uniform float uNear;
+          uniform float uLogR;
+          out vec3 vPos;
+          out float vDepth;
+          out float vB;
 
-          if __name__ == "__main__":
-              main()
+          void main() {
+              float R = uNear * exp(uLogR * aGrid.y);
+              float ang = uYaw + aGrid.x * uHalf;
+              vec2 p = uCam + vec2(sin(ang), cos(ang)) * R;
+              vDepth = -height(p);
+              vB = biomeAt(p);
+              vPos = vec3(p.x, 0.0, p.y);
+              gl_Position = uVP * vec4(vPos, 1.0);
+          }
+          """
+
+          FILES["NatureJourney/app/src/main/assets/shaders/water_fs.glsl"] = r"""in vec3 vPos;
+          in float vDepth;
+          in float vB;
+          uniform vec3 uCamPos;
+          uniform float uFogD;
+          uniform float uMist;
+          uniform float uTime;
+          out vec4 oCol;
+
+          void main() {
+              vec3 vd = vPos - uCamPos;
+              float dist = length(vd);
+              vec3 V = vd / dist;
+              vec2 w = vPos.xz;
+              float calm = 1.0 / (1.0 + dist * 0.012);
+              vec2 g1 = vec2(vnoise(w * 0.9 + vec2(uTime * 0.6, 0.0)), vnoise(w * 0.9 + vec2(5.2, uTime * 0.5))) - 0.5;
+              vec2 g2 = vec2(vnoise(w * 2.7 + vec2(-uTime * 0.8, 3.0)), vnoise(w * 2.7 + vec2(1.4, uTime * 0.7))) - 0.5;
+              vec3 N = normalize(vec3((g1.x * 0.5 + g2.x * 0.25) * calm, 1.0, (g1.y * 0.5 + g2.y * 0.25) * calm));
+              float fres = 0.02 + 0.98 * pow(1.0 - clamp(dot(N, -V), 0.0, 1.0), 5.0);
+              vec3 R = reflect(V, N);
+              R.y = abs(R.y);
+              vec3 sky = skyGrad(R);
+              float light = clamp(uSunDir.y * 1.5 + 0.3, 0.3, 1.0);
+              float depth = max(vDepth, 0.0);
+              vec3 shallow = vec3(0.10, 0.33, 0.30);
+              vec3 deep = vec3(0.015, 0.09, 0.13);
+              vec3 under = mix(shallow, deep, 1.0 - exp(-depth * 0.18));
+              under = mix(under, vec3(0.13, 0.17, 0.09), (1.0 - vB) * 0.5);
+              under *= light;
+              vec3 col = mix(under, sky, fres);
+              float foam = (1.0 - smoothstep(0.0, 0.9, depth)) * (0.5 + 0.5 * vnoise(w * 2.0 + vec2(uTime * 0.3, 0.0)));
+              col = mix(col, vec3(0.92, 0.96, 0.96) * light, foam * 0.55);
+              float fogA = 1.0 - exp(-dist * uFogD);
+              float mist = (1.0 - exp(-dist * 0.0016)) * uMist;
+              float f = clamp(fogA + mist * 0.6, 0.0, 1.0);
+              vec3 fc = uFog + uSunCol * pow(max(dot(V, uSunDir), 0.0), 6.0) * 0.18;
+              oCol = vec4(mix(col, fc, f), smoothstep(0.0, 0.6, vDepth));
+          }
+          """
+
+          for path, text in FILES.items():
+              os.makedirs(os.path.dirname(path), exist_ok=True)
+              with open(path, "w", encoding="utf-8", newline="\n") as f:
+                  f.write(text)
+              print("wrote", path, len(text), "bytes")
           PYEOF
 
       - name: Verify generated project
         run: |
           set -e
           cd NatureJourney
-          for f in settings.gradle build.gradle app/build.gradle app/src/main/AndroidManifest.xml \
-                   app/src/main/res/xml/wallpaper.xml app/src/main/res/xml/preferences.xml \
-                   app/src/main/res/values/strings.xml app/src/main/res/values/arrays.xml \
-                   app/src/main/java/com/naturejourney/wallpaper/SceneRenderer.java \
-                   app/src/main/assets/credits.txt; do
-            test -s "$f" || { echo "Missing or empty: $f"; exit 1; }
-          done
-          for i in 01 02 03 04 05 06 07 08 09 10; do
-            test -s "app/src/main/assets/scenes/scene_$i.jpg" || { echo "Missing scene_$i.jpg"; exit 1; }
-          done
-          python - <<'PYEOF'
-          import glob
+          python3 - <<'PYEOF'
+          import glob, os
           import xml.etree.ElementTree as ET
-          from PIL import Image
           for p in glob.glob("app/src/main/**/*.xml", recursive=True):
               ET.parse(p)
-          for p in sorted(glob.glob("app/src/main/assets/scenes/*.jpg")):
-              with Image.open(p) as im:
-                  im.verify()
-              with Image.open(p) as im:
-                  print(p, im.size)
-          print("XML and image checks passed")
+          need = ["common", "skylib", "sky_vs", "sky_fs", "terrain_vs", "terrain_fs",
+                  "tree_vs", "tree_fs", "water_vs", "water_fs"]
+          for n in need:
+              p = "app/src/main/assets/shaders/%s.glsl" % n
+              s = open(p, encoding="utf-8").read()
+              assert len(s) > 50, p
+              assert s.count("{") == s.count("}"), "unbalanced braces in " + p
+          for n in ["Config", "Terrain", "Flight", "MainActivity", "SettingsActivity",
+                    "NatureWallpaperService", "WorldRenderer"]:
+              p = "app/src/main/java/com/naturejourney/wallpaper/%s.java" % n
+              s = open(p, encoding="utf-8").read()
+              assert s.count("{") == s.count("}"), "unbalanced braces in " + p
+          print("XML, shader and source checks passed")
           PYEOF
-          cat app/src/main/assets/credits.txt
 
       - name: Build debug APK
         working-directory: NatureJourney
