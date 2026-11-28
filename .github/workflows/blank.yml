@@ -27,6 +27,12 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -n 1
+
       - name: Generate Gradle files, manifest and resources
         run: |
           python3 - <<'PYEOF'
@@ -75,6 +81,10 @@ jobs:
                   targetSdk 34
                   versionCode 1
                   versionName "1.0"
+              }
+
+              androidResources {
+                  noCompress 'mp4'
               }
 
               compileOptions {
@@ -140,7 +150,17 @@ jobs:
           FILES["NatureJourney/app/src/main/res/xml/preferences.xml"] = r"""<?xml version="1.0" encoding="utf-8"?>
           <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
 
-              <PreferenceCategory android:title="Flight">
+              <PreferenceCategory android:title="Scenery source">
+                  <ListPreference
+                      android:key="source"
+                      android:title="Scenery source"
+                      android:summary="%s"
+                      android:entries="@array/source_entries"
+                      android:entryValues="@array/source_values"
+                      android:defaultValue="0" />
+              </PreferenceCategory>
+
+              <PreferenceCategory android:title="Generated world: flight">
                   <ListPreference
                       android:key="speed"
                       android:title="Flight speed"
@@ -162,7 +182,7 @@ jobs:
                       android:defaultValue="true" />
               </PreferenceCategory>
 
-              <PreferenceCategory android:title="World">
+              <PreferenceCategory android:title="Generated world: environment">
                   <ListPreference
                       android:key="env"
                       android:title="Environment"
@@ -220,6 +240,9 @@ jobs:
 
           FILES["NatureJourney/app/src/main/res/values/arrays.xml"] = r"""<?xml version="1.0" encoding="utf-8"?>
           <resources>
+              <string-array name="source_entries"><item>Automatic (real videos if available)</item><item>Real videos only</item><item>Generated world only</item></string-array>
+              <string-array name="source_values"><item>0</item><item>1</item><item>2</item></string-array>
+
               <string-array name="speed_entries"><item>Slow</item><item>Normal</item><item>Fast</item></string-array>
               <string-array name="speed_values"><item>0.6</item><item>1.0</item><item>1.7</item></string-array>
 
@@ -250,7 +273,7 @@ jobs:
               print("wrote", path, len(text), "bytes")
           PYEOF
 
-      - name: Generate app classes
+      - name: Generate app classes part 1
         run: |
           python3 - <<'PYEOF'
           import os
@@ -265,6 +288,7 @@ jobs:
           import android.preference.PreferenceManager;
 
           final class Config {
+              int source = 0;
               float speed = 1f;
               int height = 0;
               int env = 0;
@@ -278,6 +302,7 @@ jobs:
               static Config load(Context ctx) {
                   Config c = new Config();
                   SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(ctx);
+                  c.source = clampInt((int) num(p, "source", 0f), 0, 2);
                   c.speed = num(p, "speed", 1f);
                   c.height = clampInt((int) num(p, "height", 0f), 0, 3);
                   c.env = clampInt((int) num(p, "env", 0f), 0, 2);
@@ -494,19 +519,153 @@ jobs:
           }
           """
 
+          FILES["NatureJourney/app/src/main/java/com/naturejourney/wallpaper/SettingsActivity.java"] = r"""package com.naturejourney.wallpaper;
+
+          import android.os.Bundle;
+          import android.preference.PreferenceActivity;
+
+          @SuppressWarnings("deprecation")
+          public class SettingsActivity extends PreferenceActivity {
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  addPreferencesFromResource(R.xml.preferences);
+              }
+          }
+          """
+
+          FILES["NatureJourney/app/src/main/java/com/naturejourney/wallpaper/VideoLibrary.java"] = r"""package com.naturejourney.wallpaper;
+
+          import android.content.Context;
+          import android.content.res.AssetFileDescriptor;
+          import android.media.MediaPlayer;
+
+          import java.io.File;
+          import java.io.IOException;
+          import java.util.ArrayList;
+          import java.util.Collections;
+          import java.util.List;
+
+          /** Finds the video clips: bundled ones (assets/videos) and ones the user picked (files/videos). */
+          final class VideoLibrary {
+
+              static final class Clip {
+                  final String asset;
+                  final File file;
+
+                  Clip(String asset, File file) {
+                      this.asset = asset;
+                      this.file = file;
+                  }
+
+                  void open(Context ctx, MediaPlayer mp) throws IOException {
+                      if (file != null) {
+                          mp.setDataSource(file.getAbsolutePath());
+                      } else {
+                          AssetFileDescriptor afd = ctx.getAssets().openFd("videos/" + asset);
+                          try {
+                              mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+                          } finally {
+                              afd.close();
+                          }
+                      }
+                  }
+              }
+
+              static File userDir(Context ctx) {
+                  return new File(ctx.getFilesDir(), "videos");
+              }
+
+              static int bundledCount(Context ctx) {
+                  try {
+                      String[] names = ctx.getAssets().list("videos");
+                      int n = 0;
+                      if (names != null) {
+                          for (String s : names) {
+                              if (s.endsWith(".mp4")) {
+                                  n++;
+                              }
+                          }
+                      }
+                      return n;
+                  } catch (IOException e) {
+                      return 0;
+                  }
+              }
+
+              static int userCount(Context ctx) {
+                  File[] files = userDir(ctx).listFiles();
+                  return files == null ? 0 : files.length;
+              }
+
+              static List<Clip> list(Context ctx) {
+                  List<Clip> out = new ArrayList<Clip>();
+                  try {
+                      String[] names = ctx.getAssets().list("videos");
+                      if (names != null) {
+                          for (String s : names) {
+                              if (s.endsWith(".mp4")) {
+                                  out.add(new Clip(s, null));
+                              }
+                          }
+                      }
+                  } catch (IOException ignored) {
+                  }
+                  File[] files = userDir(ctx).listFiles();
+                  if (files != null) {
+                      for (File f : files) {
+                          if (f.isFile() && f.length() > 0) {
+                              out.add(new Clip(null, f));
+                          }
+                      }
+                  }
+                  Collections.shuffle(out);
+                  return out;
+              }
+          }
+          """
+
+          for path, text in FILES.items():
+              os.makedirs(os.path.dirname(path), exist_ok=True)
+              with open(path, "w", encoding="utf-8", newline="\n") as f:
+                  f.write(text)
+              print("wrote", path, len(text), "bytes")
+          PYEOF
+
+      - name: Generate app classes part 2
+        run: |
+          python3 - <<'PYEOF'
+          import os
+
+          FILES = {}
+
           FILES["NatureJourney/app/src/main/java/com/naturejourney/wallpaper/MainActivity.java"] = r"""package com.naturejourney.wallpaper;
 
           import android.app.Activity;
           import android.app.WallpaperManager;
+          import android.content.ClipData;
           import android.content.ComponentName;
           import android.content.Intent;
+          import android.net.Uri;
           import android.os.Bundle;
           import android.widget.Button;
           import android.widget.LinearLayout;
+          import android.widget.ScrollView;
           import android.widget.TextView;
           import android.widget.Toast;
 
+          import java.io.ByteArrayOutputStream;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.InputStream;
+          import java.io.OutputStream;
+          import java.util.ArrayList;
+          import java.util.List;
+
           public class MainActivity extends Activity {
+
+              private static final int REQ_PICK = 11;
+              private TextView status;
 
               @Override
               protected void onCreate(Bundle savedInstanceState) {
@@ -514,9 +673,11 @@ jobs:
                   float d = getResources().getDisplayMetrics().density;
                   int pad = (int) (20 * d);
 
+                  ScrollView scroll = new ScrollView(this);
                   LinearLayout root = new LinearLayout(this);
                   root.setOrientation(LinearLayout.VERTICAL);
                   root.setPadding(pad, pad * 2, pad, pad);
+                  scroll.addView(root);
 
                   TextView title = new TextView(this);
                   title.setText("Nature Journey");
@@ -524,9 +685,9 @@ jobs:
                   root.addView(title);
 
                   TextView desc = new TextView(this);
-                  desc.setText("An endless, original landscape generated live on your phone. "
-                          + "Fly a drone-style camera over rivers, lakes, jungle and mountains. "
-                          + "No internet, photos or videos needed.");
+                  desc.setText("Real footage of jungles, rivers and mountains as your live wallpaper. "
+                          + "You can add your own videos (for example free drone or FPV jungle clips). "
+                          + "If no videos are available, a generated 3D world is used instead.");
                   desc.setPadding(0, pad / 2, 0, pad);
                   root.addView(desc);
 
@@ -535,12 +696,39 @@ jobs:
                   apply.setOnClickListener(v -> applyWallpaper());
                   root.addView(apply);
 
+                  Button pick = new Button(this);
+                  pick.setText("Add my own videos");
+                  pick.setOnClickListener(v -> pickVideos());
+                  root.addView(pick);
+
+                  Button clear = new Button(this);
+                  clear.setText("Remove my videos");
+                  clear.setOnClickListener(v -> clearUserVideos());
+                  root.addView(clear);
+
                   Button settings = new Button(this);
                   settings.setText("Settings");
                   settings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
                   root.addView(settings);
 
-                  setContentView(root);
+                  status = new TextView(this);
+                  status.setPadding(0, pad, 0, 0);
+                  root.addView(status);
+
+                  TextView credits = new TextView(this);
+                  credits.setText(readCredits());
+                  credits.setTextSize(12);
+                  credits.setPadding(0, pad, 0, 0);
+                  root.addView(credits);
+
+                  setContentView(scroll);
+                  updateStatus();
+              }
+
+              private void updateStatus() {
+                  status.setText("Bundled clips: " + VideoLibrary.bundledCount(this)
+                          + "\nYour clips: " + VideoLibrary.userCount(this)
+                          + "\n\nAfter changing videos or the scenery source, set the wallpaper again to apply it.");
               }
 
               private void applyWallpaper() {
@@ -558,20 +746,89 @@ jobs:
                       }
                   }
               }
-          }
-          """
 
-          FILES["NatureJourney/app/src/main/java/com/naturejourney/wallpaper/SettingsActivity.java"] = r"""package com.naturejourney.wallpaper;
+              private void pickVideos() {
+                  Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                  i.addCategory(Intent.CATEGORY_OPENABLE);
+                  i.setType("video/*");
+                  i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                  try {
+                      startActivityForResult(i, REQ_PICK);
+                  } catch (Exception e) {
+                      Toast.makeText(this, "No file picker available", Toast.LENGTH_LONG).show();
+                  }
+              }
 
-          import android.os.Bundle;
-          import android.preference.PreferenceActivity;
+              private void clearUserVideos() {
+                  File[] files = VideoLibrary.userDir(this).listFiles();
+                  if (files != null) {
+                      for (File f : files) {
+                          f.delete();
+                      }
+                  }
+                  updateStatus();
+              }
 
-          @SuppressWarnings("deprecation")
-          public class SettingsActivity extends PreferenceActivity {
               @Override
-              protected void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  addPreferencesFromResource(R.xml.preferences);
+              protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+                  super.onActivityResult(requestCode, resultCode, data);
+                  if (requestCode != REQ_PICK || resultCode != RESULT_OK || data == null) {
+                      return;
+                  }
+                  final List<Uri> uris = new ArrayList<Uri>();
+                  ClipData clip = data.getClipData();
+                  if (clip != null) {
+                      for (int i = 0; i < clip.getItemCount(); i++) {
+                          uris.add(clip.getItemAt(i).getUri());
+                      }
+                  } else if (data.getData() != null) {
+                      uris.add(data.getData());
+                  }
+                  Toast.makeText(this, "Copying " + uris.size() + " video(s)...", Toast.LENGTH_SHORT).show();
+                  new Thread(new Runnable() {
+                      @Override
+                      public void run() {
+                          int ok = 0;
+                          File dir = VideoLibrary.userDir(MainActivity.this);
+                          dir.mkdirs();
+                          for (int i = 0; i < uris.size(); i++) {
+                              File out = new File(dir, "user_" + System.currentTimeMillis() + "_" + i + ".mp4");
+                              try (InputStream in = getContentResolver().openInputStream(uris.get(i));
+                                   OutputStream os = new FileOutputStream(out)) {
+                                  byte[] buf = new byte[1 << 16];
+                                  int n;
+                                  while (in != null && (n = in.read(buf)) > 0) {
+                                      os.write(buf, 0, n);
+                                  }
+                                  ok++;
+                              } catch (Exception e) {
+                                  out.delete();
+                              }
+                          }
+                          final int copied = ok;
+                          runOnUiThread(new Runnable() {
+                              @Override
+                              public void run() {
+                                  Toast.makeText(MainActivity.this, "Added " + copied + " video(s)", Toast.LENGTH_SHORT).show();
+                                  updateStatus();
+                              }
+                          });
+                      }
+                  }).start();
+              }
+
+              private String readCredits() {
+                  try (InputStream in = getAssets().open("credits.txt")) {
+                      ByteArrayOutputStream out = new ByteArrayOutputStream();
+                      byte[] buf = new byte[4096];
+                      int n;
+                      while ((n = in.read(buf)) > 0) {
+                          out.write(buf, 0, n);
+                      }
+                      return out.toString("UTF-8");
+                  } catch (Exception e) {
+                      return "";
+                  }
               }
           }
           """
@@ -580,6 +837,7 @@ jobs:
 
           import android.content.Context;
           import android.content.SharedPreferences;
+          import android.media.MediaPlayer;
           import android.opengl.GLSurfaceView;
           import android.preference.PreferenceManager;
           import android.service.wallpaper.WallpaperService;
@@ -587,11 +845,148 @@ jobs:
           import android.view.Choreographer;
           import android.view.SurfaceHolder;
 
+          import java.util.List;
+
           public class NatureWallpaperService extends WallpaperService {
 
               @Override
               public Engine onCreateEngine() {
+                  Config c = Config.load(this);
+                  boolean hasClips = VideoLibrary.bundledCount(this) + VideoLibrary.userCount(this) > 0;
+                  boolean useVideo = hasClips && c.source != 2;
+                  if (useVideo) {
+                      return new VideoEngine();
+                  }
                   return new GLEngine();
+              }
+
+              /** Plays the real video clips in a loop, full screen (cropped to fill). */
+              private final class VideoEngine extends Engine
+                      implements MediaPlayer.OnCompletionListener, MediaPlayer.OnErrorListener {
+
+                  private MediaPlayer mp;
+                  private List<VideoLibrary.Clip> clips;
+                  private int index = 0;
+                  private int errors = 0;
+                  private boolean visible = false;
+                  private boolean surfaceReady = false;
+                  private boolean prepared = false;
+
+                  @Override
+                  public void onCreate(SurfaceHolder surfaceHolder) {
+                      super.onCreate(surfaceHolder);
+                      setTouchEventsEnabled(false);
+                      clips = VideoLibrary.list(NatureWallpaperService.this);
+                  }
+
+                  @Override
+                  public void onSurfaceCreated(SurfaceHolder holder) {
+                      super.onSurfaceCreated(holder);
+                      surfaceReady = true;
+                      if (visible) {
+                          startClip();
+                      }
+                  }
+
+                  @Override
+                  public void onSurfaceDestroyed(SurfaceHolder holder) {
+                      surfaceReady = false;
+                      releasePlayer();
+                      super.onSurfaceDestroyed(holder);
+                  }
+
+                  @Override
+                  public void onVisibilityChanged(boolean isVisible) {
+                      visible = isVisible;
+                      if (isVisible) {
+                          if (mp == null) {
+                              if (surfaceReady) {
+                                  startClip();
+                              }
+                          } else if (prepared) {
+                              try {
+                                  mp.start();
+                              } catch (Exception e) {
+                                  startClip();
+                              }
+                          }
+                      } else if (mp != null && prepared) {
+                          try {
+                              mp.pause();
+                          } catch (Exception ignored) {
+                          }
+                      }
+                  }
+
+                  @Override
+                  public void onDestroy() {
+                      releasePlayer();
+                      super.onDestroy();
+                  }
+
+                  private void releasePlayer() {
+                      prepared = false;
+                      if (mp != null) {
+                          try {
+                              mp.release();
+                          } catch (Exception ignored) {
+                          }
+                          mp = null;
+                      }
+                  }
+
+                  private void startClip() {
+                      releasePlayer();
+                      if (clips == null || clips.isEmpty() || errors > clips.size() * 2) {
+                          return;
+                      }
+                      VideoLibrary.Clip clip = clips.get(index % clips.size());
+                      try {
+                          MediaPlayer player = new MediaPlayer();
+                          mp = player;
+                          clip.open(NatureWallpaperService.this, player);
+                          player.setSurface(getSurfaceHolder().getSurface());
+                          player.setVolume(0f, 0f);
+                          player.setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING);
+                          player.setLooping(clips.size() == 1);
+                          player.setOnCompletionListener(this);
+                          player.setOnErrorListener(this);
+                          player.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
+                              @Override
+                              public void onPrepared(MediaPlayer p) {
+                                  prepared = true;
+                                  if (visible) {
+                                      try {
+                                          p.start();
+                                      } catch (Exception ignored) {
+                                      }
+                                  }
+                              }
+                          });
+                          player.prepareAsync();
+                      } catch (Exception e) {
+                          errors++;
+                          index++;
+                          releasePlayer();
+                          if (errors <= clips.size() * 2) {
+                              startClip();
+                          }
+                      }
+                  }
+
+                  @Override
+                  public void onCompletion(MediaPlayer player) {
+                      index++;
+                      startClip();
+                  }
+
+                  @Override
+                  public boolean onError(MediaPlayer player, int what, int extra) {
+                      errors++;
+                      index++;
+                      startClip();
+                      return true;
+                  }
               }
 
               private final class GLEngine extends Engine
@@ -1529,6 +1924,239 @@ jobs:
               print("wrote", path, len(text), "bytes")
           PYEOF
 
+      - name: Download real nature videos and convert to portrait loops
+        run: |
+          python3 - <<'PYEOF'
+          import html
+          import json
+          import os
+          import re
+          import subprocess
+          import time
+          import urllib.parse
+          import urllib.request
+
+          OUT = "NatureJourney/app/src/main/assets/videos"
+          CREDITS = "NatureJourney/app/src/main/assets/credits.txt"
+          UA = "NatureJourneyBuild/1.0 (personal live wallpaper build on GitHub Actions)"
+          FAST = os.environ.get("NJ_FAST") == "1"
+          MAX_CLIPS = 6
+          MAX_DOWNLOADS = 24
+          MAX_BYTES = 150 * 1024 * 1024
+          DEADLINE = time.time() + 14 * 60
+          COMMONS = "https://commons.wikimedia.org/w/api.php"
+          ARCHIVE = "https://archive.org"
+          OK_MIME = ("video/webm", "video/mp4", "video/quicktime", "application/ogg", "video/ogg")
+          BAD = re.compile(
+              r"\b(map|diagram|animation|cartoon|logo|trailer|interview|lecture|presentation|"
+              r"news|tutorial|screencast|timelapse of|concert|wedding)\b"
+          )
+          QUERIES = [
+              "jungle", "rainforest", "tropical forest", "forest walk", "rainforest river",
+              "waterfall", "cloud forest", "drone aerial forest", "mountain valley", "forest stream",
+          ]
+          NET = {"fails": 0}
+
+
+          def get(url, timeout=60):
+              last = None
+              for attempt in range(3):
+                  try:
+                      req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
+                      with urllib.request.urlopen(req, timeout=timeout) as resp:
+                          NET["fails"] = 0
+                          return resp.read()
+                  except Exception as exc:
+                      last = exc
+                      if not FAST:
+                          time.sleep(2 * (attempt + 1))
+              NET["fails"] += 1
+              raise last
+
+
+          def get_json(url):
+              return json.loads(get(url).decode("utf-8"))
+
+
+          def download(url, dest, limit=MAX_BYTES):
+              req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
+              total = 0
+              with urllib.request.urlopen(req, timeout=60) as resp, open(dest, "wb") as out:
+                  while True:
+                      chunk = resp.read(1 << 20)
+                      if not chunk:
+                          break
+                      total += len(chunk)
+                      if total > limit:
+                          raise RuntimeError("file too large")
+                      if time.time() > DEADLINE:
+                          raise RuntimeError("time budget used up")
+                      out.write(chunk)
+              return total
+
+
+          def clean(text):
+              return html.unescape(re.sub(r"<[^>]+>", "", text or "")).strip()
+
+
+          def licence_ok(text):
+              low = (text or "").lower()
+              if not low:
+                  return False
+              tokens = re.findall(r"[a-z0-9]+", low)
+              if "nc" in tokens or "nd" in tokens:
+                  return False
+              return ("publicdomain" in low or "public domain" in low or low.startswith(("cc by", "cc-by", "cc0", "pd"))
+                      or "/by/" in low or "/by-sa/" in low or "/zero/" in low)
+
+
+          def commons_candidates():
+              for query in QUERIES:
+                  if NET["fails"] >= 4:
+                      return
+                  params = {
+                      "action": "query", "format": "json", "formatversion": "2", "generator": "search",
+                      "gsrnamespace": "6", "gsrsearch": query + " filetype:video", "gsrlimit": "30",
+                      "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata",
+                      "iiextmetadatafilter": "LicenseShortName|Artist",
+                  }
+                  try:
+                      data = get_json(COMMONS + "?" + urllib.parse.urlencode(params))
+                  except Exception as exc:
+                      print("  commons search failed:", str(exc)[:100])
+                      continue
+                  pages = data.get("query", {}).get("pages", [])
+                  pages.sort(key=lambda p: p.get("index", 9999))
+                  for page in pages:
+                      infos = page.get("imageinfo") or []
+                      if not infos:
+                          continue
+                      info = infos[0]
+                      title = page.get("title", "")
+                      size = info.get("size", 0)
+                      meta = info.get("extmetadata") or {}
+                      lic = clean((meta.get("LicenseShortName") or {}).get("value", ""))
+                      if info.get("mime") not in OK_MIME or not (300000 <= size <= MAX_BYTES):
+                          continue
+                      if BAD.search(title.lower()) or not licence_ok(lic):
+                          continue
+                      artist = clean((meta.get("Artist") or {}).get("value", "")) or "unknown author"
+                      yield title, info["url"], "%s by %s (%s) %s" % (title, artist, lic, info.get("descriptionurl", ""))
+
+
+          def archive_candidates():
+              for query in ("jungle", "rainforest", "waterfall", "forest walk"):
+                  if NET["fails"] >= 4:
+                      return
+                  q = '(%s) AND mediatype:movies AND licenseurl:*creativecommons*' % query
+                  url = ARCHIVE + "/advancedsearch.php?" + urllib.parse.urlencode(
+                      [("q", q), ("fl[]", "identifier"), ("fl[]", "title"), ("fl[]", "licenseurl"),
+                       ("rows", "25"), ("output", "json")])
+                  try:
+                      docs = get_json(url).get("response", {}).get("docs", [])
+                  except Exception as exc:
+                      print("  archive search failed:", str(exc)[:100])
+                      continue
+                  for doc in docs:
+                      lic = doc.get("licenseurl", "")
+                      if isinstance(lic, list):
+                          lic = lic[0] if lic else ""
+                      title = clean(doc.get("title", "") if isinstance(doc.get("title", ""), str) else "")
+                      if not licence_ok(lic) or BAD.search(title.lower()):
+                          continue
+                      ident = doc.get("identifier")
+                      try:
+                          files = get_json(ARCHIVE + "/metadata/" + urllib.parse.quote(ident)).get("files", [])
+                      except Exception:
+                          continue
+                      for f in files:
+                          name = f.get("name", "")
+                          try:
+                              size = int(f.get("size", 0))
+                          except ValueError:
+                              size = 0
+                          if name.lower().endswith((".mp4", ".ogv", ".webm")) and 300000 <= size <= MAX_BYTES:
+                              link = "%s/download/%s/%s" % (ARCHIVE, urllib.parse.quote(ident), urllib.parse.quote(name))
+                              yield title or ident, link, "%s (%s) %s/details/%s" % (title or ident, lic, ARCHIVE, ident)
+                              break
+
+
+          def probe(path):
+              out = subprocess.run(
+                  ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                   "stream=width,height:format=duration", "-of", "json", path],
+                  capture_output=True, text=True, timeout=120)
+              data = json.loads(out.stdout)
+              stream = data["streams"][0]
+              return int(stream["width"]), int(stream["height"]), float(data["format"].get("duration") or 0)
+
+
+          def convert(src, dst, duration):
+              length = min(40.0, duration - 0.5)
+              start = 0 if duration <= 45 else min(10.0, (duration - 40.0) / 2)
+              cmd = ["ffmpeg", "-y", "-v", "error", "-ss", str(start), "-t", str(length), "-i", src,
+                     "-vf", "scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,fps=30",
+                     "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-pix_fmt", "yuv420p",
+                     "-movflags", "+faststart", dst]
+              subprocess.run(cmd, check=True, timeout=900)
+              w, h, d = probe(dst)
+              size = os.path.getsize(dst)
+              if d < 3 or size < 100000 or size > 40 * 1024 * 1024:
+                  raise RuntimeError("converted clip looks wrong (%.1fs, %d bytes)" % (d, size))
+
+
+          def try_candidate(title, url, credit, index, tmp):
+              src = os.path.join(tmp, "src_%d" % index)
+              print("  trying:", title)
+              download(url, src)
+              w, h, dur = probe(src)
+              if dur < 5 or max(w, h) < 960 or min(w, h) < 540:
+                  print("  skipped (%dx%d, %.1fs)" % (w, h, dur))
+                  return None
+              dst = os.path.join(OUT, "clip_%02d.mp4" % index)
+              convert(src, dst, dur)
+              os.remove(src)
+              return credit
+
+
+          def main():
+              os.makedirs(OUT, exist_ok=True)
+              tmp = os.path.join(OUT, "_tmp")
+              os.makedirs(tmp, exist_ok=True)
+              credits = []
+              tried = 0
+              seen = set()
+              for source in (commons_candidates, archive_candidates):
+                  for title, url, credit in source():
+                      if len(credits) >= MAX_CLIPS or tried >= MAX_DOWNLOADS or time.time() > DEADLINE:
+                          break
+                      if url in seen:
+                          continue
+                      seen.add(url)
+                      tried += 1
+                      try:
+                          got = try_candidate(title, url, credit, len(credits) + 1, tmp)
+                      except Exception as exc:
+                          print("  failed:", str(exc)[:120])
+                          continue
+                      if got:
+                          credits.append(got)
+                          print("  ACCEPTED (%d)" % len(credits))
+              for name in os.listdir(tmp):
+                  os.remove(os.path.join(tmp, name))
+              os.rmdir(tmp)
+              with open(CREDITS, "w", encoding="utf-8") as f:
+                  if credits:
+                      f.write("Video credits\n\n" + "\n\n".join(credits) + "\n")
+                  else:
+                      f.write("No videos could be downloaded at build time.\n")
+              print("Clips bundled: %d (tried %d candidates)" % (len(credits), tried))
+
+
+          if __name__ == "__main__":
+              main()
+          PYEOF
+
       - name: Verify generated project
         run: |
           set -e
@@ -1546,10 +2174,13 @@ jobs:
               assert len(s) > 50, p
               assert s.count("{") == s.count("}"), "unbalanced braces in " + p
           for n in ["Config", "Terrain", "Flight", "MainActivity", "SettingsActivity",
-                    "NatureWallpaperService", "WorldRenderer"]:
+                    "NatureWallpaperService", "WorldRenderer", "VideoLibrary"]:
               p = "app/src/main/java/com/naturejourney/wallpaper/%s.java" % n
               s = open(p, encoding="utf-8").read()
               assert s.count("{") == s.count("}"), "unbalanced braces in " + p
+          clips = [f for f in os.listdir("app/src/main/assets/videos") if f.endswith(".mp4")] if os.path.isdir("app/src/main/assets/videos") else []
+          print("Bundled video clips:", len(clips))
+          print(open("app/src/main/assets/credits.txt", encoding="utf-8").read())
           print("XML, shader and source checks passed")
           PYEOF
 
